@@ -197,20 +197,27 @@ export default function Patches({ connected, setNeedsRestart }) {
             }
         }
 
+        // a conflict entry applies to its listed patch_version and above
         for (let i = 0; i < patch.conflicts.length; i++) {
             const conflict = patch.conflicts[i];
 
-            if (getInstalled(conflict.name) != undefined) {
-                issues.push(`Conflicts with installed patch ${displayName(conflict.name)}.`);
+            const installed = getInstalled(conflict.name);
+
+            if (installed != undefined && versionMet(installed.patch_version, conflict.patch_version)) {
+                issues.push(`Conflicts with installed patch ${displayName(conflict.name)} v${installed.patch_version}.`);
             }
         }
-        // installed patches can also list this patch as a conflict
+        // installed patches can also list this patch (at this version) as a conflict
         for (let i = 0; i < serverDB.patches.length; i++) {
             const installed = serverDB.patches[i];
 
-            if (installed.name != patch.name &&
-                installed.conflicts.findIndex(self => self.name == patch.name) != -1
-            ) {
+            if (installed.name == patch.name) {
+                continue;
+            }
+
+            const conflict = installed.conflicts.find(self => self.name == patch.name);
+
+            if (conflict != undefined && versionMet(patch.patch_version, conflict.patch_version)) {
                 issues.push(`Installed patch ${displayName(installed.name)} conflicts with this patch.`);
             }
         }
