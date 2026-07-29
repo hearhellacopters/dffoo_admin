@@ -223,7 +223,7 @@ export default function Players({ connected, setNeedsRestart }){
                         <div className="players-card-id">
                             <div style={{paddingBottom:"6px"}} className="color-yellow">{account.player_id}</div>
                             <div style={{paddingBottom:"6px"}} title="Device UUID" className="players-uuid">{"📱 "+account.uuid}</div>
-                            <div className="sub-header">{`Created ${account.create_at}`}</div>
+                            <div className="sub-header">{`Created ${account.created_at}`}</div>
                         </div>
                         <div className="players-card-actions">
                             <div title="Re-link this account to a new device UUID" className="general-btn players-btn" onClick={() => openModal("switch", account)}>

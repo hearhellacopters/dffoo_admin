@@ -1249,7 +1249,7 @@ const PATCH_LIST = [
 /**
  * Dummy player accounts. Enough entries to exercise pagination.
  *
- * @type {{id: number, uuid: string, player_id: string, ip_address: string, rebalance: number, version: "GL"|"JP", create_at: string}[]}
+ * @type {{id: number, uuid: string, player_id: string, ip_address: string, rebalance: number, version: "GL"|"JP", created_at: string}[]}
  */
 const PLAYER_ACCOUNTS = [];
 
@@ -1261,7 +1261,7 @@ for (let i = 0; i < 23; i++) {
         ip_address: `192.168.1.${10 + i}`,
         rebalance: i % 3,
         version: i % 4 == 0 ? "JP" : "GL",
-        create_at: humanReadable(new Date(2026, 2, i + 1))
+        created_at: humanReadable(new Date(2026, 2, i + 1))
     });
 }
 
@@ -1530,8 +1530,10 @@ function _admin_websocket_functions(send, ws, msg, jobId) {
                         const index = serverDB.patches.findIndex(self => self.name == patch.name);
 
                         if (index == -1) {
+                            // @ts-ignore
                             serverDB.patches.push(installed);
                         } else {
+                            // @ts-ignore
                             serverDB.patches[index] = installed;
                         }
 
@@ -1667,10 +1669,13 @@ function _admin_websocket_functions(send, ws, msg, jobId) {
                 var accounts = PLAYER_ACCOUNTS;
 
                 if (msg.payload.uuid) {
+                    // @ts-ignore
                     accounts = PLAYER_ACCOUNTS.filter(self => self.uuid.includes(msg.payload.uuid));
                 } else if (msg.payload.player_id) {
+                    // @ts-ignore
                     accounts = PLAYER_ACCOUNTS.filter(self => self.player_id.includes(msg.payload.player_id));
                 } else if (msg.payload.ip_address) {
+                    // @ts-ignore
                     accounts = PLAYER_ACCOUNTS.filter(self => self.ip_address.includes(msg.payload.ip_address));
                 }
 

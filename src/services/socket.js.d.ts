@@ -887,7 +887,7 @@ export interface RequestMap {
                     ip_address: string;
                     rebalance: number;
                     version: "GL" | "JP";
-                    create_at: string
+                    created_at: string
                 }[]
             }
         }
