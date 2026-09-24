@@ -454,6 +454,14 @@ export interface RequestMap {
                  */
                 ADMIN_PASSWORD: string;
                 /**
+                 * Enables the Photon co-op UDP server.
+                 */
+                COOP: boolean;
+                /**
+                 * UDP port for the Photon co-op server. The client always expects 5055.
+                 */
+                COOP_PORT: string
+                /**
                  * Level the log file writes at
                  */
                 LOG_LEVEL: "debug"| "warn" | "error" | "info";

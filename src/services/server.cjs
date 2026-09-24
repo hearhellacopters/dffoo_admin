@@ -365,6 +365,8 @@ const CURRENT_CONST_VALUES = {
         ADMIN_PORT: '8081',
         ADMIN_USERNAME: 'admin',
         ADMIN_PASSWORD: 'password',
+        COOP: false,
+        COOP_PORT: "5055",
         LOG_LEVEL: 'debug'
     },
     DEFAULT_ENV_VALUES: [
@@ -410,6 +412,16 @@ const CURRENT_CONST_VALUES = {
             value: 'password'
         },
         {
+            desc: '; Enables the Photon co-op UDP server.',
+            key: 'COOP',
+            value: 'false'
+        },
+        {
+            desc: '; UDP port for the Photon co-op server. The client always expects 5055.',
+            key: 'COOP_PORT',
+            value: '5055'
+        },
+        {
             desc: '; Logger level.\n' +
                 '; debug = Logs everything\n' +
                 '; warn  = Logs basic and stuff to look out for\n' +
@@ -436,6 +448,8 @@ const CURRENT_CONST_VALUES = {
     ADMIN_PORT: '8081',
     ADMIN_USERNAME: 'admin',
     ADMIN_PASSWORD: 'password',
+    COOP: false,
+    COOP_PORT: "5055",
     MACHINE_ARCH: 'x64',
     MACHINE_OS: 'win32'
 }

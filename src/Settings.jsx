@@ -34,6 +34,12 @@ export default function Settings({ connected, setNeedsRestart }) {
 
     const [ADMIN_PORT    , setADMIN_PORT    ] = useState("8081"); 
 
+    const [COOP          , setCOOP          ] = useState(false); 
+
+    const [COOP_PORT     , setCOOP_PORT     ] = useState("5055"); 
+
+    const [coopPortOK    , setCoopPortOK    ] = useState(true);
+
     const [ADMIN_USERNAME, setADMIN_USERNAME] = useState("admin"); 
 
     const [ADMIN_PASSWORD, setADMIN_PASSWORD] = useState("password"); 
@@ -69,6 +75,10 @@ export default function Settings({ connected, setNeedsRestart }) {
 
                         setADMIN_PASSWORD(response.payload.ADMIN_PASSWORD);
 
+                        setCOOP(response.payload.COOP);
+
+                        setCOOP_PORT(response.payload.COOP_PORT);
+
                         setLOG_LEVEL(response.payload.LOG_LEVEL);
                     } else {
                         console.error("Error on getEnvValues return.");
@@ -86,7 +96,7 @@ export default function Settings({ connected, setNeedsRestart }) {
         e.preventDefault();
 
         const key = e.target.name;
-
+        console.log(key, envValues)
         const value = e.target.value;
 
         switch (key) {
@@ -238,6 +248,48 @@ export default function Settings({ connected, setNeedsRestart }) {
                     if(envValues[key] != value){
                         setUpdatedValues((prevValue) => {
                             prevValue[key] = value;
+                            
+                            return prevValue;
+                        });
+
+                        setHasUpdates(true);
+                    }
+                }
+                break;
+            case "COOP":
+                {
+                    const isChecked = e.target.checked;
+
+                    setCOOP(!!isChecked);
+
+                    if(envValues[key] != isChecked){
+                        setUpdatedValues((prevValue) => {
+                            prevValue[key] = `${isChecked}`;
+                            
+                            return prevValue;
+                        });
+
+                        setHasUpdates(true);
+                    }
+                }
+                break;
+            case "COOP_PORT":
+                {
+                    setCOOP_PORT(value);
+
+                    const portPattern = /^([0-9]{1,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$/;
+
+                    if (!portPattern.test(value)) {
+                        setCoopPortOK(false);
+
+                        return;
+                    } else {
+                        setCoopPortOK(true);
+                    }
+
+                    if(envValues[key] != value){
+                        setUpdatedValues((prevValue) => {
+                            prevValue[key] = `${value}`;
                             
                             return prevValue;
                         });
@@ -403,6 +455,40 @@ export default function Settings({ connected, setNeedsRestart }) {
                             placeholder="8000"
                         />
                         <span title={portOK ? "Port format ok!" : "Port in incorrect format"}>&nbsp;{portOK ? "✅" : "❌"}</span>
+                    </div>
+                    <br/>
+                    <input
+                        key={`COOP_${COOP}`}
+                        type="checkbox"
+                        name="COOP"
+                        id="COOP"
+                        checked={COOP}
+                        title="Enable coop server."
+                        onChange={(e) => handleChange(e)}
+                        placeholder="false"
+                    />
+                    <label 
+                        htmlFor="COOP"
+                        title="Enable coop server."
+                    >
+                        &nbsp;Enable Co-op?<br/>
+                        <span className='sub-header'>Only if you plan to have multiple<br/>accounts playing at the same time.</span>
+                    </label>
+                    <br/>
+                    <label htmlFor="COOP_PORT">
+                        Co-op Port:
+                    </label>
+                    <br/>
+                    <div style={{display:"flex"}}>
+                        <input
+                            type="number"
+                            name="COOP_PORT"
+                            id="COOP_PORT"
+                            value={COOP_PORT}
+                            onChange={(e) => handleChange(e)}
+                            placeholder="5055"
+                        />
+                        <span title={coopPortOK ? "Port format ok!" : "Port in incorrect format"}>&nbsp;{coopPortOK ? "✅" : "❌"}</span>
                     </div>
                     <br/>
                     <input
