@@ -91,9 +91,11 @@ export default function Home({ connected, setNeedsRestart }) {
                     }
                 } catch (error) {
                     console.error(error);
-                }  
+                }
             }
         })();
+    // runs when the connection comes up, the guards make any other run a no-op
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     },[connected]);
 
     /**
@@ -159,9 +161,11 @@ export default function Home({ connected, setNeedsRestart }) {
                             <div className="color-yellow">{`⚠️ Server Software Update v${updateData.version}!`}</div>
                             <hr/>
                             {updateData.urls.map((url, index) => (
-                                <a className="hyperlink clicky" href={url} target="_blank" rel="noopener noreferrer">
-                                    {`Download Link ${index+1}`}
-                                </a>
+                                <div key={url.url || index}>
+                                    <a className="hyperlink clicky" href={url.url} target="_blank" rel="noopener noreferrer">
+                                        {url.title || `Download Link ${index+1}`}
+                                    </a>
+                                </div>
                             ))}
                             <hr/>
                         </div>
@@ -205,72 +209,72 @@ export default function Home({ connected, setNeedsRestart }) {
                             </div>
                         : ""                        
                     }
-                    <table class="home-table">
+                    <table className="home-table">
                         <thead>
                             <tr className="home-table-header">
-                                <th colspan="4"class="home-th home-border-bottom"><Link style={{color: "white"}} to="/settings">Game Address</Link></th>
+                                <th colSpan={4}className="home-th home-border-bottom"><Link style={{color: "white"}} to="/settings">Game Address</Link></th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr>
-                                <th colspan="4"class="home-th home-border-bottom"><a className="hyperlink clicky" href={currentConsts.SERVER_URL} target="_blank" rel="noopener noreferrer">
+                                <th colSpan={4}className="home-th home-border-bottom"><a className="hyperlink clicky" href={currentConsts.SERVER_URL} target="_blank" rel="noopener noreferrer">
                                     {currentConsts.SERVER_URL}
                                 </a></th>
                             </tr>
                         </tbody>
                         <tbody>
                             <tr className="home-table-header">
-                                <th class="home-th home-border-bottom home-border-right">Version</th>
-                                <th class="home-th home-border-bottom home-border-left home-border-right">Region</th>
-                                <th class="home-th home-border-bottom home-border-left home-border-right">O.S.</th>
-                                <th class="home-th home-border-bottom home-border-left">CPU</th>
+                                <th className="home-th home-border-bottom home-border-right">Version</th>
+                                <th className="home-th home-border-bottom home-border-left home-border-right">Region</th>
+                                <th className="home-th home-border-bottom home-border-left home-border-right">O.S.</th>
+                                <th className="home-th home-border-bottom home-border-left">CPU</th>
                             </tr>
                         </tbody>
                         <tbody>
                             <tr>
-                                <td class="home-th home-subborder-right color-yellow">{`v${currentConsts.SERVER_VERSION}`}</td>
-                                <td class="home-th home-subborder-left home-subborder-right">{currentConsts.VER == "GL" ? <span title="Global" className="glFlag" /> : <span title="Japanese" className="jpFlag" />}</td>
-                                <td class="home-th home-subborder-left home-subborder-right color-green">{currentConsts.MACHINE_OS}</td>
-                                <td class="home-th home-subborder-left color-green">{currentConsts.MACHINE_ARCH}</td>
+                                <td className="home-th home-subborder-right color-yellow">{`v${currentConsts.SERVER_VERSION}`}</td>
+                                <td className="home-th home-subborder-left home-subborder-right">{currentConsts.VER == "GL" ? <span title="Global" className="glFlag" /> : <span title="Japanese" className="jpFlag" />}</td>
+                                <td className="home-th home-subborder-left home-subborder-right color-green">{currentConsts.MACHINE_OS}</td>
+                                <td className="home-th home-subborder-left color-green">{currentConsts.MACHINE_ARCH}</td>
                             </tr>
                         </tbody>
                         {serverDB == undefined ? "" :
                             <>
                                 <tbody>
                                     <tr className="home-table-header">
-                                        <th class="home-th home-border-bottom home-border-top" colspan="4"><Link style={{color: "white"}} to="/assets">Installed Asset Packages</Link></th>
+                                        <th className="home-th home-border-bottom home-border-top" colSpan={4}><Link style={{color: "white"}} to="/assets">Installed Asset Packages</Link></th>
                                     </tr>
                                 </tbody>
                                 <tbody>
                                     <tr>
-                                        <td class="home-th bottom home-subborder-right home-gl-bg" colspan="2"><span title="Global" className="glFlag" /></td>
-                                        <td class="home-th bottom home-subborder-left home-jp-bg" colspan="2"><span title="Japanese" className="jpFlag" /></td>
+                                        <td className="home-th bottom home-subborder-right home-gl-bg" colSpan={2}><span title="Global" className="glFlag" /></td>
+                                        <td className="home-th bottom home-subborder-left home-jp-bg" colSpan={2}><span title="Japanese" className="jpFlag" /></td>
                                     </tr>
                                     <tr>
-                                        <td class="home-th home-gl-bg">
+                                        <td className="home-th home-gl-bg">
                                             <div title={`GL Android`} style={{margin: "auto"}} className={`android ${serverDB.assets.GL.Android != undefined ? "make-green" : "make-red"}`}/>
                                         </td>
-                                        <td class="home-th home-subborder-right home-gl-bg">
+                                        <td className="home-th home-subborder-right home-gl-bg">
                                             <div title={`GL iOS`} style={{margin: "auto"}} className={`ios ${serverDB.assets.GL.iOS != undefined ? "make-green"  :"make-red"}`}/>
                                         </td>
-                                        <td class="home-th home-subborder-left home-jp-bg">
+                                        <td className="home-th home-subborder-left home-jp-bg">
                                             <div title={`JP Android`} style={{margin: "auto"}} className={`android ${serverDB.assets.JP.Android != undefined ? "make-green"  :"make-red"}`}/>
                                         </td>
-                                        <td class="home-th home-jp-bg">
+                                        <td className="home-th home-jp-bg">
                                             <div title={`JP iOS`} style={{margin: "auto"}} className={`ios ${serverDB.assets.JP.iOS != undefined ? "make-green"  :"make-red"}`}/>
                                         </td>
                                     </tr>
                                 </tbody>
                                 <tbody>
                                     <tr className="home-table-header">
-                                        <th class="home-th home-border-bottom home-border-top home-border-right" colspan="2"><Link style={{color: "white"}} to="/patches">Patches Installed</Link></th>
-                                        <th class="home-th home-border-bottom home-border-top home-border-left" colspan="2"><Link style={{color: "white"}} to="/players">Player Accounts</Link></th>
+                                        <th className="home-th home-border-bottom home-border-top home-border-right" colSpan={2}><Link style={{color: "white"}} to="/patches">Patches Installed</Link></th>
+                                        <th className="home-th home-border-bottom home-border-top home-border-left" colSpan={2}><Link style={{color: "white"}} to="/players">Player Accounts</Link></th>
                                     </tr>
                                 </tbody>
                                 <tbody>
                                     <tr>
-                                        <th class="home-th home-subborder-right" colspan="2">{serverDB.patches.length}</th>
-                                        <th class="home-th home-subborder-left" colspan="2">{serverDB.player_accounts}</th>
+                                        <th className="home-th home-subborder-right" colSpan={2}>{serverDB.patches.length}</th>
+                                        <th className="home-th home-subborder-left" colSpan={2}>{serverDB.player_accounts}</th>
                                     </tr>
                                 </tbody>
                             </>

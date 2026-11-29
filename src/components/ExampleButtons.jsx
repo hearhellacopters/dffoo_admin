@@ -35,10 +35,9 @@ export default function ExampleButtons({ connected, setNeedsRestart }) {
         });
 
         return () => {
-            if (connected) {
-                unsubProgress();
-                unsubComplete();
-            }
+            unsubProgress();
+
+            unsubComplete();
         };
     }, []);
 

@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 9000,
+    // same host name as the admin URL the cookie was set on (SameSite=Strict), see README
+    host: "127.0.0.1",
     open: true, // Automatically open the app in the browser
   },
   build:{

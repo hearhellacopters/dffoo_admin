@@ -35,6 +35,7 @@ export default function Layout({ children, setNeedsRestart, needsRestart }) {
     const pages = [
         { id: "home",     label: "Home" },
         { id: "settings", label: "Settings" },
+        { id: "clients",  label: "Clients" },
         { id: "assets",   label: "Assets" },
         { id: "patches",  label: "Patches" },
         { id: "players",  label: "Players" }

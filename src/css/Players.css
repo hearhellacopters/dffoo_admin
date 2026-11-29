@@ -34,6 +34,28 @@
     flex-wrap: wrap;
 }
 
+.players-devices {
+    margin: 6px 0px;
+}
+
+.players-device {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    border-top: 1px solid #3a3a3a;
+    padding: 4px 0px;
+}
+
+.players-device-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.players-device-btn {
+    flex: none;
+}
+
 .players-uuid {
     color: #bbb;
     font-size: 0.8rem;
@@ -99,4 +121,21 @@
     display: flex;
     justify-content: space-between;
     margin-top: 10px;
+}
+
+.players-version {
+    font-size: 0.7rem;
+    border: 1px solid #b7a500;
+    color: #b7a500;
+    padding: 0px 4px;
+}
+
+.players-version-other {
+    border-color: #6d6d6d;
+    color: #9a9a9a;
+}
+
+.players-other-note {
+    font-size: 0.75rem;
+    margin-top: 4px;
 }

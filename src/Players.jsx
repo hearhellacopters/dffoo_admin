@@ -11,7 +11,9 @@ const PAGE_SIZE = 12;
  */
 export default function Players({ connected, setNeedsRestart }){
     /**
-     * @type {[import('./services/socket.js').RequestMap["getPlayerAccounts"]["response"]["payload"]["accounts"], (any)=> void]}
+     * One entry per player, its devices under it (the server's players table holds one row per device)
+     *
+     * @type {[import('./services/socket.js').RequestMap["getPlayerAccounts"]["response"]["payload"]["players"], (any)=> void]}
      */
     const [accounts     , setAccounts     ] = useState();
     /**
@@ -23,7 +25,9 @@ export default function Players({ connected, setNeedsRestart }){
 
     const [page         , setPage         ] = useState(1);
     /**
-     * @type {[{type: "delete" | "switch", account: any} | undefined, (any)=> void]}
+     * `account` is the player entry; `device` the device row an unlink acts on
+     *
+     * @type {[{type: "delete" | "switch" | "unlink", account: any, device?: any} | undefined, (any)=> void]}
      */
     const [modal        , setModal        ] = useState();
 
@@ -36,6 +40,12 @@ export default function Players({ connected, setNeedsRestart }){
      * @type {[{found: boolean, secret: string} | undefined, (any)=> void]}
      */
     const [secretResult , setSecretResult ] = useState();
+    /**
+     * The version the server runs: only its players can be changed
+     *
+     * @type {["GL" | "JP" | undefined, (any)=> void]}
+     */
+    const [serverVersion, setServerVersion] = useState();
 
     useEffect(()=>{
         (async () => {
@@ -43,6 +53,8 @@ export default function Players({ connected, setNeedsRestart }){
                 await loadAccounts();
             }
         })();
+    // runs when the connection comes up, the guard makes any other run a no-op
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     },[connected]);
 
     /**
@@ -64,13 +76,12 @@ export default function Players({ connected, setNeedsRestart }){
             const res = await request("getPlayerAccounts", payload);
 
             if (res.type == "getPlayerAccounts") {
-                if (res.payload.success) {
-                    setAccounts(res.payload.accounts);
+                // success false with no players is a search that matched nothing, not an error
+                setAccounts(res.payload.players || []);
 
-                    setPage(1);
-                } else {
-                    console.error("Issue getting player accounts");
-                }
+                setServerVersion(res.payload.version);
+
+                setPage(1);
             } else {
                 console.error(res.payload.message);
             }
@@ -93,24 +104,26 @@ export default function Players({ connected, setNeedsRestart }){
         try {
             const res = await request("getPlayerAccounts", {});
 
-            if (res.type == "getPlayerAccounts" && res.payload.success) {
-                setAccounts(res.payload.accounts);
+            if (res.type == "getPlayerAccounts") {
+                setAccounts(res.payload.players || []);
+
+                setServerVersion(res.payload.version);
 
                 setPage(1);
             } else {
-                console.error("Issue getting player accounts");
+                console.error(res.payload.message);
             }
         } catch (error) {
             console.error(error);
         }
     };
 
-    function openModal(type, account) {
+    function openModal(type, account, device) {
         setActionMessage();
 
         setSwitchUUID("");
 
-        setModal({ type: type, account: account });
+        setModal({ type: type, account: account, device: device });
     };
 
     function closeModal() {
@@ -125,15 +138,8 @@ export default function Players({ connected, setNeedsRestart }){
         }
 
         try {
-            if(modal.account.player_id == "999999999"){
-                setActionMessage(`Can't delete dummy account.`);
-
-                closeModal();
-                
-                return;
-            }
-            
-            const res = await request("deletePlayerID", { id: modal.account.id });
+            // any of the player's device rows names it: the server deletes the player and all its devices
+            const res = await request("deletePlayerID", { id: modal.account.devices[0].id, version: modal.account.version });
 
             if (res.type == "deletePlayerID" && res.payload.success) {
                 setActionMessage(`Account ${modal.account.player_id} deleted.`);
@@ -153,6 +159,32 @@ export default function Players({ connected, setNeedsRestart }){
         closeModal();
     };
 
+    async function confirmUnlink() {
+        if (modal == undefined || modal.device == undefined) {
+            return;
+        }
+
+        try {
+            const res = await request("deletePlayerAccount", { id: modal.device.id, version: modal.account.version });
+
+            if (res.type == "deletePlayerAccount" && res.payload.success) {
+                setActionMessage(`Device ${modal.device.uuid} unlinked from ${modal.account.player_id}.`);
+
+                await loadAccounts();
+            } else if (res.type == "error") {
+                setActionMessage(res.payload.message);
+
+                console.error(res.payload.message);
+            } else {
+                setActionMessage(`Couldn't unlink device ${modal.device.uuid}.`);
+            }
+        } catch (error) {
+            console.error(error);
+        }
+
+        closeModal();
+    };
+
     async function confirmSwitch() {
         if (modal == undefined || switchUUID.trim() == "") {
             return;
@@ -161,7 +193,8 @@ export default function Players({ connected, setNeedsRestart }){
         try {
             const res = await request("switchDevice", {
                 uuid: switchUUID.trim(),
-                player_id: modal.account.player_id
+                player_id: modal.account.player_id,
+                version: modal.account.version
             });
 
             if (res.type == "switchDevice" && res.payload.success) {
@@ -204,6 +237,16 @@ export default function Players({ connected, setNeedsRestart }){
         }
     };
 
+    /**
+     * Why another version's player has no actions here
+     *
+     * @param {{version: string}} account
+     * @returns {string}
+     */
+    function otherVersionTitle(account) {
+        return `A ${account.version} player: start the server as ${account.version} to change it.`;
+    };
+
     const totalPages = accounts == undefined ? 1 : Math.max(1, Math.ceil(accounts.length / PAGE_SIZE));
 
     const pageAccounts = accounts == undefined ? [] : accounts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -214,25 +257,70 @@ export default function Players({ connected, setNeedsRestart }){
                 <div className="sub-header">No accounts found.</div>
                 :
                 pageAccounts.map(account => (
-                    <div key={account.id} className="players-card">
+                    <div key={`${account.version}-${account.player_id}`} className="players-card">
                         <div className="players-card-top">
-                            {account.version == "GL" ? "🌎" : <span title="Japanese" className="jpFlag miniFlag" />}
-                            <span title="IP Address">{account.ip_address}</span>
+                            {account.version == "GL" ? <span title="Global">🌎</span> : <span title="Japanese" className="jpFlag miniFlag" />}
+                            <span title="Player ID" className="color-yellow">{account.player_id}</span>
+                            <span title={`A ${account.version} player`} className={`players-version${account.editable ? "" : " players-version-other"}`}>{account.version}</span>
                             {account.rebalance ? <span title="Rebalance active">⚖️</span> : ""}
                         </div>
                         <div className="players-card-id">
-                            <div style={{paddingBottom:"6px"}} className="color-yellow">{account.player_id}</div>
-                            <div style={{paddingBottom:"6px"}} title="Device UUID" className="players-uuid">{"📱 "+account.uuid}</div>
-                            <div className="sub-header">{`Created ${account.created_at}`}</div>
-                        </div>
-                        <div className="players-card-actions">
-                            <div title="Re-link this account to a new device UUID" className="general-btn players-btn" onClick={() => openModal("switch", account)}>
-                                Switch Device
+                            <div style={{paddingBottom:"6px"}} title="Nickname">
+                                {account.nickname == "" ? <span className="sub-header">(no nickname yet)</span> : account.nickname}
+                                {account.player_rank > 0 ? <span className="sub-header">{`  Rank ${account.player_rank}`}</span> : ""}
                             </div>
-                            <div title="Delete this player account" className="btn-reset players-btn players-delete-btn" onClick={() => openModal("delete", account)}>
-                                Delete
+                            <div className="sub-header">
+                                {`Created ${account.created_at}`}
+                                {account.site_users > 0 ? ` · on ${account.site_users} site user${account.site_users == 1 ? "" : "s"}` : " · not on a site user"}
                             </div>
                         </div>
+                        <div className="players-devices">
+                            <div className="sub-header">{`${account.devices.length} device${account.devices.length == 1 ? "" : "s"}:`}</div>
+                            {account.devices.map(device => (
+                                <div key={device.id} className="players-device">
+                                    <div className="players-device-info">
+                                        <div title="Device UUID" className="players-uuid">
+                                            {device.online ? <span title="A live session on this device">🟢 </span> : "📱 "}
+                                            {device.uuid}
+                                        </div>
+                                        <div className="sub-header">
+                                            <span title="Address the device was first bound from">{device.ip_address}</span>
+                                            {` · ${device.created_at}`}
+                                            {device.udcp_status == 2 ? " · linked on the account site" : ""}
+                                        </div>
+                                    </div>
+                                    {account.devices.length > 1 && account.editable ?
+                                        <div title="Remove this device from the player (the player keeps its data)" className="general-btn players-btn players-device-btn" onClick={() => openModal("unlink", account, device)}>
+                                            Unlink
+                                        </div>
+                                        :
+                                        <div title={account.editable ? "The player's only device: delete the player instead" : otherVersionTitle(account)} className="general-btn-inactive players-btn players-device-btn">
+                                            Unlink
+                                        </div>
+                                    }
+                                </div>
+                            ))}
+                        </div>
+                        {account.editable ?
+                            <div className="players-card-actions">
+                                <div title="Link another device UUID to this player" className="general-btn players-btn" onClick={() => openModal("switch", account)}>
+                                    Switch Device
+                                </div>
+                                <div title="Delete this player, its data and all its devices" className="btn-reset players-btn players-delete-btn" onClick={() => openModal("delete", account)}>
+                                    Delete
+                                </div>
+                            </div>
+                            :
+                            <div className="players-card-actions">
+                                <div title={otherVersionTitle(account)} className="general-btn-inactive players-btn">
+                                    Switch Device
+                                </div>
+                                <div title={otherVersionTitle(account)} className="general-btn-inactive players-btn">
+                                    Delete
+                                </div>
+                                <div className="sub-header players-other-note">{otherVersionTitle(account)}</div>
+                            </div>
+                        }
                     </div>
                 ))
             }
@@ -246,7 +334,7 @@ export default function Players({ connected, setNeedsRestart }){
             </div>
             <span className="players-page-info">
                 {`Page ${page} of ${totalPages}`}
-                <span className="sub-header">{accounts == undefined ? "" : ` (${accounts.length} account${accounts.length == 1 ? "" : "s"})`}</span>
+                <span className="sub-header">{accounts == undefined ? "" : ` (${accounts.length} player${accounts.length == 1 ? "" : "s"})`}</span>
             </span>
             <div className={`general-btn${page >= totalPages ? "-inactive" : ""} players-btn`} onClick={() => page < totalPages && setPage(page + 1)}>
                 Next ▶
@@ -265,6 +353,14 @@ export default function Players({ connected, setNeedsRestart }){
 
             <div>Search Accounts:</div>
             <hr/>
+            <div style={{fontSize: "0.8rem"}}>
+                <ul style={{paddingInlineStart:"1.5rem", marginBlockEnd: "0rem"}}>
+                    <li>One card per player, every device (game install) bound to it listed under it.</li>
+                    <li>{`GL and JP players are both listed, each marked with its version. Only the running version's players (${serverVersion || "this server's"}) can be unlinked, switched or deleted here.`}</li>
+                    <li>A search is an exact match on one of uuid / player_id / ip_address, and answers the whole player.</li>
+                    <li>The dummy test account is never listed.</li>
+                </ul>
+            </div>
             <form onSubmit={handleSearch} className="players-search">
                 <select
                     name="searchType"
@@ -283,7 +379,7 @@ export default function Players({ connected, setNeedsRestart }){
                     value={searchValue}
                     disabled={searchType == "all"}
                     onChange={(e) => setSearchValue(e.target.value)}
-                    placeholder={searchType == "all" ? "Lists all accounts" : `Search by ${searchType}`}
+                    placeholder={searchType == "all" ? "Lists all accounts" : `Exact ${searchType}`}
                 />
                 &nbsp;
                 <button className="general-btn players-btn" type="submit">Search</button>
@@ -333,7 +429,24 @@ export default function Players({ connected, setNeedsRestart }){
             {modal == undefined ? "" :
                 <div className="players-modal-overlay" onClick={closeModal}>
                     <div className="players-modal" onClick={(e) => e.stopPropagation()}>
-                        {modal.type == "delete" ?
+                        {modal.type == "unlink" ?
+                            <>
+                                <div>Unlink Device</div>
+                                <hr/>
+                                <div style={{fontSize: ".8rem"}}>
+                                    Remove device <span className="sub-header">{modal.device.uuid}</span> from <span className="color-yellow">{modal.account.player_id}</span>?
+                                    <ul style={{paddingInlineStart:"1.5rem"}}>
+                                        <li>The player and its data stay, on its other devices.</li>
+                                        <li>A game still running on this device is logged out, and starts a new account there next time.</li>
+                                    </ul>
+                                </div>
+                                <div className="players-modal-buttons">
+                                    <div className="general-btn players-btn" onClick={closeModal}>Cancel</div>
+                                    <div className="btn-reset players-btn players-delete-btn" onClick={confirmUnlink}>Unlink</div>
+                                </div>
+                            </>
+                            :
+                        modal.type == "delete" ?
                             <>
                                 <div className="color-red">Delete Account</div>
                                 <hr/>
@@ -341,6 +454,7 @@ export default function Players({ connected, setNeedsRestart }){
                                     Are you sure you want to delete <span className="color-yellow">{modal.account.player_id}</span>?
                                     <ul style={{paddingInlineStart:"1.5rem"}}>
                                         <li>All player data for this account will be deleted.</li>
+                                        <li>{`All ${modal.account.devices.length} device${modal.account.devices.length == 1 ? "" : "s"} linked to it are removed.`}</li>
                                         <li>Any user accounts using this player ID get a new one.</li>
                                         <li><span className="color-red">This can not be undone.</span></li>
                                     </ul>
@@ -357,8 +471,8 @@ export default function Players({ connected, setNeedsRestart }){
                                 <div style={{fontSize: ".8rem"}}>
                                     Re-link <span className="color-yellow">{modal.account.player_id}</span> to a new device UUID.
                                     <br/><br/>
-                                    Current device:<br/>
-                                    <span className="sub-header">{modal.account.uuid}</span>
+                                    {`Current device${modal.account.devices.length == 1 ? "" : "s"}:`}<br/>
+                                    {modal.account.devices.map(device => <div key={device.id} className="sub-header">{device.uuid}</div>)}
                                 </div>
                                 <br/>
                                 <label htmlFor="switchUUID" style={{fontSize: ".8rem"}}>

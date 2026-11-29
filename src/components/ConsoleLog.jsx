@@ -9,6 +9,11 @@ import { subscribe, subscribeConnectionState, request } from "../services/socket
 import '../css/ConsoleLog.css';
 
 /**
+ * Lines kept in the window, oldest dropped first
+ */
+const MAX_LINES = 2000;
+
+/**
  * Server Console Log Window
  * 
  * @param {{isMobile: boolean, isMinimize:boolean, setIsMinimize: ()=>{}}} param0 
@@ -24,27 +29,20 @@ export default function ConsoleLog({ isMobile, isMinimize, setIsMinimize }) {
     const idRef = useRef(0);
 
     useEffect(() => {
+        // only the last MAX_LINES are kept, the functional update sees the current list
         const subLog = subscribe("log", (data) => {
-            if (textLogs.length < 2000) {
-                setTextLogs((prev) => [...prev, data.payload.text]);
-            }
+            setTextLogs((prev) => [...prev, data.payload.text].slice(-MAX_LINES));
 
-            if (htmlLogs.length < 2000) {
-                setHtmlLogs((prev) => [
-                    ...prev,
-                    {
-                        id: idRef.current++,
-                        html: data.payload.html,
-                    }
-                ]);
-            }
+            setHtmlLogs((prev) => [
+                ...prev,
+                {
+                    id: idRef.current++,
+                    html: data.payload.html,
+                }
+            ].slice(-MAX_LINES));
         });
 
-        return () => {
-            if (connectedState == "Connected") {
-                subLog();
-            }
-        };
+        return subLog;
     }, []);
 
     useEffect(() => {
@@ -159,7 +157,7 @@ export default function ConsoleLog({ isMobile, isMinimize, setIsMinimize }) {
                         <ConnectionStatus />
                     </sup>
                     Live Console Log
-                    {textLogs.length == 2000 ? <span title="Log is full, reload window!" style={{ color: "#ff0000" }}>!</span> : ""}
+                    {textLogs.length >= MAX_LINES ? <span title={`Only the last ${MAX_LINES} lines are kept, download the log file for the rest.`} style={{ color: "#ff0000" }}>!</span> : ""}
                     {isMobile ? "" : connectedState != "Connected" ? ` - ${connectedState}` : ""}
                 </span>
                 <span className="log-icon-holder">

@@ -1,8 +1,43 @@
 import { useState, useRef, useEffect } from "react";
-import { subscribe, request } from "./services/socket.js";
+import { subscribeJobState, trackJob, request } from "./services/socket.js";
+import Markdown from "./components/Markdown.jsx";
 import "./css/Patches.css";
 
 const PAGE_SIZE = 5;
+
+/**
+ * The job types this page follows
+ */
+const PATCH_JOBS = ["installPatch", "uninstallPatch"];
+
+/**
+ * A patch job, or one of unknown kind (started by another tab), is shown on this page
+ *
+ * @param {string?} type
+ */
+function isPatchJob(type) {
+    return type == null || PATCH_JOBS.includes(type);
+};
+
+/**
+ * Readable name of a job type
+ *
+ * @param {string?} type
+ */
+function jobLabel(type) {
+    switch (type) {
+        case "installPatch":
+            return "Patch install";
+        case "uninstallPatch":
+            return "Patch uninstall";
+        case "installAsset":
+            return "Asset package install";
+        case "uninstallAsset":
+            return "Asset package uninstall";
+        default:
+            return "Server job";
+    }
+};
 
 /**
  * Patches page
@@ -27,21 +62,45 @@ export default function Patches({ connected, setNeedsRestart }) {
      */
     const [deleteAfter  , setDeleteAfter  ] = useState(false);
     /**
-     * The currently running job. Only one patch job runs at a time.
+     * The server's job slot, see `subscribeJobState`
      *
-     * @type {[{name: string, type: "installPatch" | "uninstallPatch", progress: number, status: string, task: string} | undefined, (any)=> void]}
+     * @type {[import('./services/socket.js').JobState, (any)=> void]}
+     */
+    const [job          , setJob          ] = useState({ running: false, jobId: null, type: null, task: "", status: "", progress: 0, success: undefined });
+    /**
+     * The running patch job as shown. `name` is `null` for a job this tab did
+     * not start (a reload mid install, or another tab's job).
+     *
+     * @type {[{name: string?, type: string?, progress: number, status: string, task: string} | undefined, (any)=> void]}
      */
     const [activeJob    , setActiveJob    ] = useState();
     /**
-     * Result of the last finished job, shown inline in that patch's row.
+     * Result of the last finished job, shown inline in that patch's row
+     * (above the list when its name is unknown).
      *
-     * @type {[{name: string, status: string, task: string, success: boolean} | undefined, (any)=> void]}
+     * @type {[{name: string?, status: string, task: string, success: boolean} | undefined, (any)=> void]}
      */
     const [lastJob      , setLastJob      ] = useState();
 
     const [page         , setPage         ] = useState(1);
-
-    const jobs = useRef(new Map());
+    /**
+     * The patch whose download links are open, by name
+     *
+     * @type {[string | undefined, (any)=> void]}
+     */
+    const [openLinks    , setOpenLinks    ] = useState();
+    /**
+     * Patch names of the jobs this tab started, by jobId
+     *
+     * @type {import('react').MutableRefObject<Map<number, string>>}
+     */
+    const ownJobs = useRef(new Map());
+    /**
+     * The jobId last seen running, to notice its completion
+     *
+     * @type {import('react').MutableRefObject<number?>}
+     */
+    const followedJob = useRef(null);
 
     useEffect(()=>{
         (async () => {
@@ -87,33 +146,51 @@ export default function Patches({ connected, setNeedsRestart }) {
                 }
             }
         })();
+    // runs when the connection comes up, the guards make any other run a no-op
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     },[connected]);
 
+    useEffect(() => subscribeJobState(setJob), []);
 
     useEffect(() => {
-        const subProgress = subscribe("jobProgress", (data) => {
-            const job = jobs.current.get(data.payload && data.payload.jobId);
-
-            if (job) {
-                job.onProgress(data);
-            };
-        });
-
-        const subComplete = subscribe("jobComplete", (data) => {
-            const job = jobs.current.get(data.payload && data.payload.jobId);
-
-            if (job) {
-                job.onComplete(data);
-            };
-        });
-
-        return () => {
-            if(connected){
-                subProgress();
-                subComplete();
+        if (job.running) {
+            if (!isPatchJob(job.type)) {
+                return;
             }
-        };
-    }, []);
+
+            followedJob.current = job.jobId;
+
+            const name = ownJobs.current.get(job.jobId);
+
+            setActiveJob({
+                name: name == undefined ? null : name,
+                type: job.type,
+                progress: job.progress,
+                status: job.status,
+                task: job.task || "Starting..."
+            });
+
+            return;
+        }
+
+        if (followedJob.current == null || followedJob.current !== job.jobId) {
+            return;
+        }
+        // the followed job just completed
+        followedJob.current = null;
+
+        const name = ownJobs.current.get(job.jobId);
+
+        setLastJob({ name: name == undefined ? null : name, task: job.task, status: job.status, success: !!job.success });
+
+        setActiveJob();
+
+        if (job.success) {
+            setNeedsRestart(true);
+        }
+
+        getServerDB();
+    }, [job, setNeedsRestart]);
 
     /**
      * Readable patch name, underscores become spaces.
@@ -273,7 +350,7 @@ export default function Patches({ connected, setNeedsRestart }) {
      * @param {"installPatch" | "uninstallPatch"} type
      */
     async function startJob(patch, type) {
-        if (activeJob != undefined) {
+        if (job.running || activeJob != undefined) {
             return;
         }
 
@@ -298,38 +375,31 @@ export default function Patches({ connected, setNeedsRestart }) {
                 setLastJob({ name: patch.name, status: res.payload.message, success: false, task: "" });
 
                 return;
-            } else {
-                const jobId = res.payload.jobId;
-
-                setActiveJob({ name: patch.name, type: type, progress: 0, status: res.payload.status, task: res.payload.task || "Starting..." });
-
-                jobs.current.set(jobId, {
-                    onProgress: async (data) => {
-                        setActiveJob((prevValue) => prevValue && {
-                            ...prevValue,
-                            progress: data.payload.progress,
-                            status: data.payload.status,
-                            task: data.payload.task 
-                        });
-                    },
-                    onComplete: async (data) => {
-                        if(data.payload.success != 0){
-                            setNeedsRestart(true);
-                        }
-
-                        setLastJob({ name: patch.name, task: data.payload.task, status: data.payload.status, success: data.payload.success });
-
-                        setActiveJob();
-
-                        jobs.current.delete(jobId);
-
-                        await getServerDB();
-                    }
-                });
             }
+
+            ownJobs.current.set(res.payload.jobId, patch.name);
+
+            setActiveJob({ name: patch.name, type: type, progress: 0, status: res.payload.status, task: "Starting..." });
+
+            trackJob(res.payload.jobId, type, res.payload.status);
         } catch (error) {
             console.error(error);
         }
+    };
+
+    /**
+     * The progress block of a running job
+     *
+     * @param {{type: string?, progress: number, status: string, task: string}} shown
+     */
+    function jobBlock(shown) {
+        return (
+            <div className="patches-job">
+                <div className="">{shown.task}</div>
+                <progress style={{width:"100%"}} value={shown.progress} max={100}>{`${shown.progress}%`}</progress>
+                <div className="sub-header">{shown.status}</div>
+            </div>
+        );
     };
 
     /**
@@ -337,13 +407,7 @@ export default function Patches({ connected, setNeedsRestart }) {
      */
     function actionsCell(patch) {
         if (activeJob != undefined && activeJob.name == patch.name) {
-            return (
-                <div className="patches-job">
-                    <div className="">{activeJob.task}</div>
-                    <progress style={{width:"100%"}} value={activeJob.progress} max={100}>{`${activeJob.progress}%`}</progress>
-                    <div className="sub-header">{activeJob.status}</div>
-                </div>
-            );
+            return jobBlock(activeJob);
         }
 
         const installed = getInstalled(patch.name);
@@ -352,12 +416,14 @@ export default function Patches({ connected, setNeedsRestart }) {
                           installed.patch_version != patch.patch_version &&
                           versionMet(patch.patch_version, installed.patch_version);
 
-        const busy = activeJob != undefined;
+        const busy = job.running || activeJob != undefined;
+
+        const busyReason = activeJob != undefined ? "Another patch job is running." : `${jobLabel(job.type)} is running on the server.`;
 
         const buttons = [];
 
         if (installed == undefined || hasUpdate) {
-            const issues = busy ? ["Another patch job is running."] : getInstallIssues(patch);
+            const issues = busy ? [busyReason] : getInstallIssues(patch);
 
             const label = hasUpdate ? "Update" : "Install";
 
@@ -377,7 +443,7 @@ export default function Patches({ connected, setNeedsRestart }) {
         }
 
         if (installed != undefined) {
-            const issues = busy ? ["Another patch job is running."] : getUninstallIssues(patch);
+            const issues = busy ? [busyReason] : getUninstallIssues(patch);
 
             if (issues.length == 0) {
                 buttons.push(
@@ -447,7 +513,31 @@ export default function Patches({ connected, setNeedsRestart }) {
                     <div key={patch.name || index} className="patches-card">
                         <div className="patches-card-info">
                             <div className="patches-name">{patch.game_version == "GL" ? "🌎" : <span title="Japanese" className="jpFlag miniFlag" />}{" "}{displayName(patch.name) + " - v" + patch.patch_version}</div>
-                            <div style={{paddingBottom:"6px"}} className="sub-header">{" - "}{patch.desc}</div>
+                            <Markdown className="patches-desc sub-header" text={patch.desc} />
+                            <div className="patches-links-toggle">
+                                <span className="clicky hyperlink" onClick={() => setOpenLinks(openLinks == patch.name ? undefined : patch.name)}>
+                                    {openLinks == patch.name ? "Hide download links" : "Download links"}
+                                </span>
+                            </div>
+                            {openLinks != patch.name ? "" :
+                                <div className="patches-links">
+                                    <div className="sub-header">
+                                        Save every part into the server&apos;s <span className="color-yellow">/patches</span> folder, then Install: the parts found there are not downloaded again.
+                                    </div>
+                                    {patch.files.map(file => (
+                                        <div key={file.name} className="patches-link-row">
+                                            <span className="patches-file-name">{file.name}</span>
+                                            {(file.links || []).length == 0 ?
+                                                <span className="sub-header">no link</span>
+                                                :
+                                                file.links.map(link => (
+                                                    <a key={link.url} className="clicky hyperlink" href={link.url} target="_blank" rel="noopener noreferrer">{link.title}</a>
+                                                ))
+                                            }
+                                        </div>
+                                    ))}
+                                </div>
+                            }
                             {warnings.map(warning => (
                                 <div key={warning} className="patches-warning color-yellow">⚠︎ {warning}</div>
                             ))}
@@ -477,6 +567,28 @@ export default function Patches({ connected, setNeedsRestart }) {
         </div>
     );
 
+    /**
+     * A job this tab did not start, or one of another kind, is reported above the list
+     */
+    const foreignJob = activeJob != undefined && activeJob.name == null ?
+        <div className="patches-card" title="A job this tab did not start, followed from the server">
+            <div className="patches-card-info">
+                <div className="patches-name">{`${jobLabel(activeJob.type)} in progress`}</div>
+            </div>
+            <div className="patches-card-actions">
+                {jobBlock(activeJob)}
+            </div>
+        </div>
+        : job.running && !isPatchJob(job.type) ?
+        <div style={{fontSize: ".8rem"}} className="color-yellow">
+            {`⚠️ ${jobLabel(job.type)} is running on the server. Wait for it to finish before starting a patch job.`}
+        </div>
+        : lastJob != undefined && lastJob.name == null ?
+        <div style={{fontSize: ".8rem"}} className={lastJob.success ? "color-green" : "color-red"}>
+            {`${lastJob.task} ${lastJob.status}`}
+        </div>
+        : "";
+
     return (
         <div className='main-holder'>
             <h3>
@@ -504,17 +616,16 @@ export default function Patches({ connected, setNeedsRestart }) {
             </div>
             <div style={{marginTop: "10px"}}>Patches:</div>
             <hr/>
+            {foreignJob}
             {(patchData == undefined || serverDB == undefined || currentConsts == undefined) ? "" :
                 <>
                     <div className="patches-options" title="Deletes downloaded zip files after install">
                         <input
-                            key={deleteAfter}
                             type="checkbox"
                             name="deleteAfter"
                             id="deleteAfter"
                             checked={deleteAfter}
                             onChange={() => setDeleteAfter((prevValue)=>!prevValue)}
-                            placeholder="false"
                         />
                         <label htmlFor="deleteAfter">
                             &nbsp;Delete downloaded zip files after install?

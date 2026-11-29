@@ -32,6 +32,7 @@ export type typeMsgRequests =
     | "getSecret"
     | "checkServerVersion"
     | "switchDevice"
+    | "getClients"
     | "purgeLogs";
 
 /**
@@ -42,7 +43,52 @@ export type typeMsgRequests =
 export type typeMsgSubscribe =
     | "log"
     | "jobProgress"
-    | "jobComplete";
+    | "jobComplete"
+    | "jobState";
+
+/**
+ * The jobs the server runs one at a time
+ */
+export type JobType =
+    | "installAsset"
+    | "uninstallAsset"
+    | "installPatch"
+    | "uninstallPatch"
+    | "purgeLogs";
+
+/**
+ * The server's job slot as the panel caches it (see `subscribeJobState`)
+ */
+export interface JobState {
+    /**
+     * A job is running on the server
+     */
+    running: boolean;
+    /**
+     * Job reference, `null` when the server never reported one
+     */
+    jobId: number | null;
+    /**
+     * Which job it is, `null` when unknown (a job another tab started)
+     */
+    type: JobType | null;
+    /**
+     * Title of task
+     */
+    task: string;
+    /**
+     * Current step in process
+     */
+    status: string;
+    /**
+     * % of 100
+     */
+    progress: number;
+    /**
+     * Set once the job completed
+     */
+    success: boolean | undefined;
+}
 
 export interface RequestMap {
     /**
@@ -151,151 +197,53 @@ export interface RequestMap {
             id: id,
             payload: {
                 /**
-                 * start up arguments
+                 * Version of the game the server is running
                  */
-                ARGV: {[key: string]: any};
-                /**
-                 * root process directory
-                 */
-                DIR_NAME: string;
-                /**
-                 * file path to .env file
-                 */
-                ENV_FILE_PATH: string;
-                /**
-                 * key and values to current .env file
-                 * 
-                 * Can be changed with {@link RequestMap.setEnvValues}
-                 */
-                CURRENT_ENV_VALUES: {
-                    /**
-                     * Time your server backs up the DB in minutes
-                     */
-                    BACKUP: number;
-                    /**
-                     * Version of the game the server is running
-                     */
-                    VER: "GL"|"JP";
-                    /**
-                     * IP Address of the server
-                     */
-                    IP_ADDRESS: string;
-                    /**
-                     * Port the server is runnning on (not admin panel)
-                     */
-                    PORT: string;
-                    /**
-                     * For using https instead of http (advanced stuff)
-                     */
-                    USE_HTTPS: boolean;
-                    /**
-                     * if the admin panel is active
-                     */
-                    ADMIN_PANEL: boolean;
-                    /**
-                     * Admin panel port
-                     */
-                    ADMIN_PORT: string;
-                    /**
-                     * Admin panel username
-                     */
-                    ADMIN_USERNAME: string;
-                    /**
-                     * Admin panel password
-                     */
-                    ADMIN_PASSWORD: string;
-                    /**
-                     * Level the log file writes at
-                     */
-                    LOG_LEVEL: "debug"| "warn" | "error" | "info";
-                };
-                /**
-                 * array values for creating .env file and values when error
-                 */
-                DEFAULT_ENV_VALUES: {
-                    desc: string;
-                    key: string;
-                    value: string;
-                }[];
-                /**
-                 * Time your server backs up the DB in minutes
-                 */
-                BACKUP: number;
-                /**
-                 * file path to server.json
-                 */
-                SERVER_DB_PATH: string;
-                /**
-                 * file path to users.db
-                 */
-                USERS_DB_PATH: string;
-                /**
-                 * If the game data has an active rebalance
-                 */
-                REBALANCE: number;
+                VER: "GL" | "JP";
                 /**
                  * Server software version number
                  */
                 SERVER_VERSION: string;
                 /**
-                 * For using https instead of http (advanced stuff)
-                 */
-                USE_HTTPS: boolean;
-                /**
-                 * Level the log file writes at
-                 */
-                LOG_LEVEL: "debug"| "warn" | "error" | "info";
-                /**
-                 * Version of the game the server is running
-                 */
-                VER: "GL" | "JP";
-                /**
-                 * IP Address of the server
-                 */
-                IP_ADDRESS: string;
-                /**
-                 * Port the server is runnning on (not admin panel)
-                 */
-                PORT: string;
-                /**
-                 * full url of the server
+                 * full url of the game server
                  */
                 SERVER_URL: string;
                 /**
-                 * Expected client master data version
+                 * IP Address the server runs on
                  */
-                CLIENT_MVER: number;
+                IP_ADDRESS: string;
                 /**
-                 * Client software version (will never change)
+                 * Port the game server is runnning on (not admin panel)
                  */
-                CLIENT_VER: {
-                    GL: number;
-                    JP: number;
-                };
-                /**
-                 * if the admin panel is active
-                 */
-                ADMIN_PANEL: boolean;
+                PORT: string;
                 /**
                  * Admin panel port
                  */
-                ADMIN_PORT: string,
+                ADMIN_PORT: string;
                 /**
-                 * Admin panel username
+                 * If the Photon co-op UDP server is on
                  */
-                ADMIN_USERNAME: string,
+                COOP: boolean;
                 /**
-                 * Admin panel password
+                 * UDP port of the Photon co-op server
                  */
-                ADMIN_PASSWORD: string,
+                COOP_PORT: string;
                 /**
-                 * Machine architecture like `x64` or `arm64`
+                 * If the alpha test board is on
                  */
-                MACHINE_ARCH: string,
+                ALPHA: boolean;
+                /**
+                 * Port of the alpha test board
+                 */
+                ALPHA_PORT: string;
                 /**
                  * Machine operating system
                  */
-                MACHINE_OS: string
+                MACHINE_OS: string;
+                /**
+                 * Machine architecture like `x64` or `arm64`
+                 */
+                MACHINE_ARCH: string;
             }
         }
     },
@@ -354,6 +302,16 @@ export interface RequestMap {
                     mega: string;
                     google: string;
                     hash: string;
+                    /**
+                     * Added by the server: the browser download links of this part
+                     * (Google Drive first, then the Mega mirror), only for an id that
+                     * reads as one. Saved into the server's `/patches` folder, the
+                     * install finds the part and skips its download.
+                     */
+                    links: {
+                        title: "Google Drive" | "Mega";
+                        url: string;
+                    }[];
                 }[]
             }[]
         }
@@ -426,7 +384,7 @@ export interface RequestMap {
                  */
                 VER: "GL"|"JP";
                 /**
-                 * IP Address of the server
+                 * IP Address of the server. `""` has the server auto detect it
                  */
                 IP_ADDRESS: string;
                 /**
@@ -442,17 +400,13 @@ export interface RequestMap {
                  */
                 ADMIN_PANEL: boolean;
                 /**
-                 * Admin panel port
+                 * Admin panel port (the server falls back to 8080)
                  */
                 ADMIN_PORT: string;
                 /**
-                 * Admin panel username
+                 * Admin panel username. The password is never sent to the panel
                  */
                 ADMIN_USERNAME: string;
-                /**
-                 * Admin panel password
-                 */
-                ADMIN_PASSWORD: string;
                 /**
                  * Enables the Photon co-op UDP server.
                  */
@@ -460,7 +414,15 @@ export interface RequestMap {
                 /**
                  * UDP port for the Photon co-op server. The client always expects 5055.
                  */
-                COOP_PORT: string
+                COOP_PORT: string;
+                /**
+                 * Enables the alpha test board.
+                 */
+                ALPHA: boolean;
+                /**
+                 * Port of the alpha test board (default 8010).
+                 */
+                ALPHA_PORT: string;
                 /**
                  * Level the log file writes at
                  */
@@ -470,6 +432,9 @@ export interface RequestMap {
     },
     /**
      * update {@link RequestMap.getEnvValues}
+     *
+     * Only the changed keys are sent. `ADMIN_PASSWORD` is sent only when the
+     * admin typed a new one: the server ignores it when absent or `""`.
      */
     setEnvValues: {
         request: {
@@ -477,7 +442,7 @@ export interface RequestMap {
             id: id,
             payload: {
                 /**
-                 * Values from {@link RequestMap.getEnvValues}
+                 * Values from {@link RequestMap.getEnvValues}, plus `ADMIN_PASSWORD`
                  */
                 [key:string]: string
             }
@@ -621,6 +586,49 @@ export interface RequestMap {
                  * % of 100
                  */
                 success: boolean
+            }
+        }
+    },
+    /**
+     * response only {@link typeMsgSubscribe}
+     *
+     * Sent once right after the socket connects: the server's job slot, so a
+     * reload or reconnect during an install can resume following the job.
+     */
+    jobState: {
+        request: {
+            type: "jobState",
+            id: id,
+            payload: any
+        },
+        response: {
+            type: "jobState",
+            id: id,
+            payload: {
+                /**
+                 * A job is running
+                 */
+                running: boolean,
+                /**
+                 * Job reference for subscribe, `null` when none
+                 */
+                jobId: number | null,
+                /**
+                 * Which job it is, `null` when none
+                 */
+                type: JobType | null,
+                /**
+                 * Title of task
+                 */
+                task: string,
+                /**
+                 * Current step in process
+                 */
+                status: string,
+                /**
+                 * % of 100
+                 */
+                progress: number
             }
         }
     },
@@ -825,12 +833,21 @@ export interface RequestMap {
      * 
      * Doesn't delete player_id data
      */
+    /**
+     * Unlinks one device row from its player (the player and its data stay).
+     * Refused for a player's only device: that is a `deletePlayerID`.
+     */
     deletePlayerAccount:{
         request: {
             type: "deletePlayerAccount",
             id: id,
             payload: {
-                id: number
+                id: number,
+                /**
+                 * The player entry's version. Device row ids repeat across GL and JP, and the server
+                 * refuses another version's player (only the running version's can be changed)
+                 */
+                version?: "GL" | "JP"
             }
         },
         response: {
@@ -851,7 +868,11 @@ export interface RequestMap {
             type: "deletePlayerID",
             id: id,
             payload: {
-                id: number
+                id: number,
+                /**
+                 * The player entry's version, refused when it is not the running one
+                 */
+                version?: "GL" | "JP"
             }
         },
         response: {
@@ -863,9 +884,10 @@ export interface RequestMap {
         }
     },
     /**
-     * Gets all accounts if a value isn't set 
-     * 
-     * Only set one uuid, player_id or ip_address
+     * Gets all accounts if a value isn't set
+     *
+     * Only set one uuid, player_id or ip_address. The match is exact.
+     * The dummy account 999999999 is never listed.
      */
     getPlayerAccounts: {
         request: {
@@ -882,20 +904,43 @@ export interface RequestMap {
             id: id,
             payload: {
                 /**
-                 * Return only. If server switched accounts
+                 * Return only. `false` with `players: []` means nothing matched, a normal empty result
                  */
                 success: boolean,
                 /**
-                 * Return only. TDB account infos
+                 * Return only. One entry per player, every device bound to it under it (the
+                 * server's `players` table is a device table, one row per game install).
+                 * A uuid / ip_address search answers the whole player behind the matching device.
                  */
-                accounts: {
-                    id: number;
-                    uuid: string;
+                /**
+                 * Return only. The version the server runs: only its players can be changed
+                 */
+                version: "GL" | "JP",
+                players: {
                     player_id: string;
-                    ip_address: string;
-                    rebalance: number;
+                    /** the version whose users.db holds the player; GL and JP are both listed */
                     version: "GL" | "JP";
-                    created_at: string
+                    /** the running version's player: only those can be unlinked, switched or deleted */
+                    editable: boolean;
+                    rebalance: number;
+                    /** the first device row's */
+                    created_at: string;
+                    /** off the player's user_data, "" when unnamed */
+                    nickname: string;
+                    player_rank: number;
+                    /** account site users listing the player */
+                    site_users: number;
+                    devices: {
+                        /** the device row id, what `deletePlayerAccount` takes */
+                        id: number;
+                        uuid: string;
+                        ip_address: string;
+                        /** 2 once bound through the account site */
+                        udcp_status: number;
+                        created_at: string;
+                        /** a live, unrevoked session of the device */
+                        online: boolean;
+                    }[]
                 }[]
             }
         }
@@ -944,7 +989,11 @@ export interface RequestMap {
                 /**
                  * account to switch it to
                  */
-                player_id: string
+                player_id: string,
+                /**
+                 * The player entry's version, refused when it is not the running one
+                 */
+                version?: "GL" | "JP"
             }
         },
         response: {
@@ -955,6 +1004,49 @@ export interface RequestMap {
                  * Return only. If server switched accounts
                  */
                 success: boolean
+            }
+        }
+    },
+    /**
+     * The game clients the dffoo_gateway list (clients.json) offers, every version and OS,
+     * each with its browser download links. The server downloads nothing
+     */
+    getClients:{
+        request: {
+            type: "getClients",
+            id: id,
+            payload: any
+        },
+        response: {
+            type: "getClients",
+            id: id,
+            payload: {
+                /**
+                 * Return only. False when there is no list at all (the gateway never answered)
+                 */
+                success: boolean,
+                /**
+                 * Return only. The version the server runs
+                 */
+                version: "GL" | "JP",
+                /**
+                 * Return only. Why there is nothing, "" on success
+                 */
+                message: string,
+                clients: {
+                    game_version: "GL" | "JP";
+                    os: "Android" | "iOS";
+                    client_version: string;
+                    label: string;
+                    /** plain text, line breaks kept */
+                    desc: string;
+                    /** bytes, 0 when unknown */
+                    size: number;
+                    sha256: string;
+                    added: string;
+                    /** GitHub, Mega, Google Drive, then any other */
+                    mirrors: { key: string; name: string; url: string }[];
+                }[]
             }
         }
     },

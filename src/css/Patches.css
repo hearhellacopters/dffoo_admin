@@ -68,3 +68,31 @@
     margin: 0px 10px;
     font-size: 0.9rem;
 }
+
+.patches-desc {
+    padding-bottom: 6px;
+}
+
+.patches-links-toggle {
+    font-size: 0.8rem;
+    padding-bottom: 4px;
+}
+
+.patches-links {
+    font-size: 0.8rem;
+    border: 1px solid #3a3a3a;
+    padding: 6px;
+    margin-bottom: 6px;
+}
+
+.patches-link-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding-top: 4px;
+}
+
+.patches-file-name {
+    font-family: monospace;
+}

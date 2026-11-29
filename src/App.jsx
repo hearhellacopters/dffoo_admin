@@ -6,6 +6,7 @@ import NotFound from './404.jsx';
 import Layout from "./components/Layout.jsx";
 import Home from './Home.jsx';
 import Settings from './Settings.jsx';
+import Clients from './Clients.jsx';
 import Assets from './Assets.jsx';
 import Patches from './Patches.jsx';
 import Players from './Players.jsx';
@@ -103,6 +104,13 @@ export default function App() {
 
                                 <Route path="/settings" exact element={
                                     <Settings 
+                                        connected={connected}
+                                        setNeedsRestart={setNeedsRestart}
+                                    />
+                                } />
+
+                                <Route path="/clients" exact element={
+                                    <Clients
                                         connected={connected}
                                         setNeedsRestart={setNeedsRestart}
                                     />
