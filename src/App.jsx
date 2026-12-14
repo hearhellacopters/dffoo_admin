@@ -6,6 +6,7 @@ import NotFound from './404.jsx';
 import Layout from "./components/Layout.jsx";
 import Home from './Home.jsx';
 import Settings from './Settings.jsx';
+import Server from './Server.jsx';
 import Clients from './Clients.jsx';
 import Assets from './Assets.jsx';
 import Patches from './Patches.jsx';
@@ -86,6 +87,7 @@ export default function App() {
             <BrowserRouter >
                 <ErrorBoundary>
                     <Layout 
+                        connected={connected}
                         setNeedsRestart={setNeedsRestart}
                         needsRestart={needsRestart}
                     >
@@ -104,6 +106,13 @@ export default function App() {
 
                                 <Route path="/settings" exact element={
                                     <Settings 
+                                        connected={connected}
+                                        setNeedsRestart={setNeedsRestart}
+                                    />
+                                } />
+
+                                <Route path="/server" exact element={
+                                    <Server
                                         connected={connected}
                                         setNeedsRestart={setNeedsRestart}
                                     />

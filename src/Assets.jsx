@@ -27,6 +27,8 @@ function jobLabel(type) {
             return "Asset package install";
         case "uninstallAsset":
             return "Asset package uninstall";
+        case "downloadServerUpdate":
+            return "The server update download";
         default:
             return "Server job";
     }
@@ -46,6 +48,10 @@ export default function Assets({connected, setNeedsRestart}){
      * @type {[{ string: boolean, link: boolean, text: string}[], (any)=> void]}
      */
     const [packageInfo    , setPackageInfo     ] = useState();
+    /**
+     * Set when the download links could not be read (offline, or the gateway blocked)
+     */
+    const [packageOffline , setPackageOffline  ] = useState(false);
 
     const [selectedPackage, setSelectedPackage ] = useState();
     /**
@@ -164,8 +170,10 @@ export default function Assets({connected, setNeedsRestart}){
             } else {
                 if(res.payload.success){
                     setPackageInfo(res.payload.data);
+
+                    setPackageOffline(false);
                 } else {
-                    console.error("Issue getting package data");
+                    setPackageOffline(true);
                 }
             }
         } else {
@@ -323,6 +331,11 @@ export default function Assets({connected, setNeedsRestart}){
                         </ul>
                     </li>
                 </ul>
+                {!packageOffline || packageInfo != undefined ? "" :
+                    <div style={{fontSize: ".8rem", marginTop: "5px"}} className="color-yellow">
+                        ⚠️ The download links could not be reached. They need an internet connection, as installing an asset package does; anything already installed works without one.
+                    </div>
+                }
                 {packageInfo == undefined ? "" :
                     <>
                         <br/>

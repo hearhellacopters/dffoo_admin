@@ -27,6 +27,10 @@ export default function Home({ connected, setNeedsRestart }) {
      * @type {[import('./services/socket.js').RequestMap["getPatches"]["response"]["payload"], (any)=> void]}
      */
     const [patchData    , setPatchData    ] = useState();
+    /**
+     * The patch list could not be read (offline, or the gateway blocked)
+     */
+    const [patchOffline , setPatchOffline ] = useState(false);
 
     const [patchUpdate  , setPatchUpdate  ] = useState(false);
 
@@ -87,7 +91,7 @@ export default function Home({ connected, setNeedsRestart }) {
                     if (res.type == "getPatches") {
                         setPatchData(res.payload);
                     } else {
-                        console.error(res.payload.message);
+                        setPatchOffline(true);
                     }
                 } catch (error) {
                     console.error(error);
@@ -159,15 +163,13 @@ export default function Home({ connected, setNeedsRestart }) {
                     {hasUpdate == false ? "" :
                         <div style={{margin: "10px 5px"}}>
                             <div className="color-yellow">{`⚠️ Server Software Update v${updateData.version}!`}</div>
+                            <div style={{fontSize: ".8rem"}}>&nbsp;- <Link className="hyperlink clicky" to="server">See what changed and update here.</Link></div>
                             <hr/>
-                            {updateData.urls.map((url, index) => (
-                                <div key={url.url || index}>
-                                    <a className="hyperlink clicky" href={url.url} target="_blank" rel="noopener noreferrer">
-                                        {url.title || `Download Link ${index+1}`}
-                                    </a>
-                                </div>
-                            ))}
-                            <hr/>
+                        </div>
+                    }
+                    {!(patchOffline || (updateData != undefined && updateData.offline)) ? "" :
+                        <div style={{fontSize: ".8rem"}} className="color-yellow">
+                            ⚠️ Offline: server and patch updates could not be checked. The server runs without an internet connection; only installing assets or patches needs one.
                         </div>
                     }
                     {serverDB == undefined ? "" :

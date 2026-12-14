@@ -88,7 +88,7 @@ export default function Clients({ connected }){
                     {group.builds.map(build => (
                         <div key={`${build.game_version}-${build.os}-${build.label}`} className="clients-card">
                             <div className="clients-name">
-                                {build.os == "iOS" ? "🍎 " : "🤖 "}{build.label}
+                                <span title={build.os} className={`clients-os ${build.os == "iOS" ? "ios" : "android"}`} />{build.label}
                             </div>
                             <div className="sub-header clients-meta">
                                 {[
@@ -131,7 +131,7 @@ export default function Clients({ connected }){
             <hr/>
             <div style={{fontSize: "0.8rem"}}>
                 <ul style={{paddingInlineStart:"1.5rem", marginBlockEnd: "0rem"}}>
-                    <li>The game clients made for this server, as the dffoo_gateway list offers them.</li>
+                    <li>The game clients required for this server.</li>
                     <li>The links open in your browser: the server downloads nothing. Every mirror of a build is the same file.</li>
                     <li>A GL client plays on a GL server, a JP client on a JP server.</li>
                     <li>Android builds install as an APK. iOS builds are an IPA, which has to be sideloaded.</li>
@@ -140,7 +140,7 @@ export default function Clients({ connected }){
             <div style={{marginTop: "10px"}} className="clients-header">
                 Clients:
                 <div className={`general-btn${loading || !connected ? "-inactive" : ""} clients-btn`} onClick={() => !loading && connected && loadClients()}>
-                    {loading ? "Loading..." : "Refresh"}
+                    {loading ? "Refreshing..." : "Refresh"}
                 </div>
             </div>
             <hr/>

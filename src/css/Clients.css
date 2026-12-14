@@ -30,6 +30,16 @@
     padding-bottom: 4px;
 }
 
+/* the Assets page's OS icons (App.css .android / .ios masks), drawn in the text colour */
+.clients-os {
+    display: inline-block;
+    height: 18px;
+    width: 18px;
+    margin-right: 6px;
+    vertical-align: -2px;
+    background-color: currentColor;
+}
+
 .clients-meta {
     font-size: 0.8rem;
     padding-bottom: 6px;

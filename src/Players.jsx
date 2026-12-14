@@ -261,7 +261,6 @@ export default function Players({ connected, setNeedsRestart }){
                         <div className="players-card-top">
                             {account.version == "GL" ? <span title="Global">🌎</span> : <span title="Japanese" className="jpFlag miniFlag" />}
                             <span title="Player ID" className="color-yellow">{account.player_id}</span>
-                            <span title={`A ${account.version} player`} className={`players-version${account.editable ? "" : " players-version-other"}`}>{account.version}</span>
                             {account.rebalance ? <span title="Rebalance active">⚖️</span> : ""}
                         </div>
                         <div className="players-card-id">

@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { subscribeJobState, trackJob, request } from "./services/socket.js";
 import Markdown from "./components/Markdown.jsx";
+import "./css/Clients.css";
 import "./css/Patches.css";
 
 const PAGE_SIZE = 5;
@@ -34,6 +35,8 @@ function jobLabel(type) {
             return "Asset package install";
         case "uninstallAsset":
             return "Asset package uninstall";
+        case "downloadServerUpdate":
+            return "The server update download";
         default:
             return "Server job";
     }
@@ -53,6 +56,12 @@ export default function Patches({ connected, setNeedsRestart }) {
      * @type {[import('./services/socket.js').RequestMap["getPatches"]["response"]["payload"], (any)=> void]}
      */
     const [patchData    , setPatchData    ] = useState();
+    /**
+     * Why the patch list could not be read (offline, or the gateway blocked); the page shows it in place of the list
+     *
+     * @type {[string | undefined, (any)=> void]}
+     */
+    const [patchError   , setPatchError   ] = useState();
     /**
      * @type {[import('./services/socket.js').RequestMap["getServerDB"]["response"]["payload"], (any)=> void]}
      */
@@ -83,6 +92,10 @@ export default function Patches({ connected, setNeedsRestart }) {
     const [lastJob      , setLastJob      ] = useState();
 
     const [page         , setPage         ] = useState(1);
+    /**
+     * The Refresh button is reading the lists again
+     */
+    const [refreshing   , setRefreshing   ] = useState(false);
     /**
      * The patch whose download links are open, by name
      *
@@ -133,17 +146,7 @@ export default function Patches({ connected, setNeedsRestart }) {
             }
 
             if (connected && patchData == undefined) {
-                try {
-                    const res = await request("getPatches");
-
-                    if (res.type == "getPatches") {
-                        setPatchData(res.payload);
-                    } else {
-                        console.error(res.payload.message);
-                    }
-                } catch (error) {
-                    console.error(error);
-                }
+                await getPatches();
             }
         })();
     // runs when the connection comes up, the guards make any other run a no-op
@@ -326,6 +329,42 @@ export default function Patches({ connected, setNeedsRestart }) {
         }
 
         return issues;
+    };
+
+    /**
+     * Reads the online patch list
+     */
+    async function getPatches(){
+        try {
+            const res = await request("getPatches");
+
+            if (res.type == "getPatches") {
+                setPatchData(res.payload);
+
+                setPatchError();
+            } else {
+                setPatchError(res.payload.message || "The online patch list could not be reached. Installed patches keep working; installing or updating one needs an internet connection.");
+            }
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
+    /**
+     * The Refresh button: the online patch list and what this server has installed, read again
+     */
+    async function refresh(){
+        if (refreshing || !connected) {
+            return;
+        }
+
+        setRefreshing(true);
+
+        await getPatches();
+
+        await getServerDB();
+
+        setRefreshing(false);
     };
 
     async function getServerDB(){
@@ -614,9 +653,19 @@ export default function Patches({ connected, setNeedsRestart }) {
                     <li>There is an option to keep the downloaded zip files or <span className="color-yellow">delete after</span> install (if you wish to back them up).</li>
                 </ul>
             </div>
-            <div style={{marginTop: "10px"}}>Patches:</div>
+            <div style={{marginTop: "10px"}} className="clients-header">
+                Patches:
+                <div className={`general-btn${refreshing || !connected ? "-inactive" : ""} clients-btn`} onClick={refresh}>
+                    {refreshing ? "Refreshing..." : "Refresh"}
+                </div>
+            </div>
             <hr/>
             {foreignJob}
+            {patchError == undefined ? "" :
+                <div style={{fontSize: ".8rem"}} className="color-yellow">
+                    {`⚠️ ${patchError}`}
+                </div>
+            }
             {(patchData == undefined || serverDB == undefined || currentConsts == undefined) ? "" :
                 <>
                     <div className="patches-options" title="Deletes downloaded zip files after install">

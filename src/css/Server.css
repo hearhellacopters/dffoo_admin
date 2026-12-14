@@ -1,0 +1,71 @@
+.server-info {
+    margin: 10px 0px;
+    font-size: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.server-version {
+    font-size: 1.2rem;
+    font-weight: bold;
+}
+
+.server-update {
+    margin: 10px 0px;
+    max-width: 40rem;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.server-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.server-btn {
+    font-size: 0.8rem;
+    min-width: 8rem;
+}
+
+.server-why {
+    font-size: 0.8rem;
+}
+
+.server-job {
+    font-size: 0.8rem;
+}
+
+.server-section {
+    margin: 10px 0px;
+    max-width: 40rem;
+    font-size: 0.9rem;
+}
+
+.server-date {
+    font-size: 0.8rem;
+    font-weight: normal;
+}
+
+.server-others {
+    font-size: 0.8rem;
+    padding: 6px 0px;
+}
+
+.server-path {
+    font-family: monospace;
+    word-break: break-all;
+    padding: 6px 0px;
+    user-select: all;
+}
+
+/* the release notes, rendered markdown: the clients page's description frame without its kept line breaks
+   (pre-line there is for plain text; on markdown every newline between list items showed as a blank line) */
+.server-notes {
+    border-top: 1px solid #3a3a3a;
+    padding-top: 6px;
+    margin-top: 4px;
+}

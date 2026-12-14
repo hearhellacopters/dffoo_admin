@@ -33,6 +33,12 @@ export type typeMsgRequests =
     | "checkServerVersion"
     | "switchDevice"
     | "getClients"
+    | "getServerUpdate"
+    | "downloadServerUpdate"
+    | "discardServerUpdate"
+    | "restartToUpdate"
+    | "betaState"
+    | "betaKey"
     | "purgeLogs";
 
 /**
@@ -54,7 +60,22 @@ export type JobType =
     | "uninstallAsset"
     | "installPatch"
     | "uninstallPatch"
+    | "downloadServerUpdate"
     | "purgeLogs";
+
+/**
+ * A server build for one system, as the Server page lists it
+ */
+export interface ServerBuild {
+    /** e.g. win-x64 */
+    target: string;
+    file: string;
+    /** bytes, 0 when unknown */
+    size: number;
+    sha256: string;
+    /** Google Drive, then Mega, then GitHub; empty for a build that is handed out, not downloaded */
+    mirrors: { key: string; name: string; url: string }[];
+}
 
 /**
  * The server's job slot as the panel caches it (see `subscribeJobState`)
@@ -156,6 +177,10 @@ export interface RequestMap {
                  * Error message
                  */
                 message: string,
+                /**
+                 * Set when the failure was the internet (offline, or the gateway blocked): the server still runs
+                 */
+                offline?: boolean,
                 /**
                  * JobId that errored
                  */
@@ -521,7 +546,11 @@ export interface RequestMap {
                 urls: {
                     title: string,
                     url: string
-                }[]
+                }[],
+                /**
+                 * The update list could not be reached (offline, or the gateway blocked)
+                 */
+                offline?: boolean
             }
         }
     },
@@ -1008,6 +1037,121 @@ export interface RequestMap {
         }
     },
     /**
+     * The Server page: this server, the newest release of its channel and what changed since, and the
+     * staged update (src/server_update.js)
+     */
+    getServerUpdate: {
+        request: {
+            type: "getServerUpdate",
+            id: id,
+            payload: any
+        },
+        response: {
+            type: "getServerUpdate",
+            id: id,
+            payload: {
+                running: {
+                    version: string;
+                    /** e.g. win-x64, "" for a system no build is made for */
+                    target: string;
+                    channel: "beta" | "release" | string;
+                    packaged: boolean;
+                    /** started through its launcher: only then can it update itself */
+                    launched: boolean;
+                };
+                /** the server list could not be read */
+                offline: boolean;
+                /** why there is nothing to show, "" otherwise */
+                message: string;
+                /** a newer release of this server's channel is out */
+                update: boolean;
+                latest: {
+                    version: string;
+                    released: string;
+                    /** markdown */
+                    desc: string;
+                    build: ServerBuild | null;
+                    others: ServerBuild[];
+                    /** the name of a zip on this machine that may be this machine's build (by name or size; hashed when installed), "" when none */
+                    local: string;
+                } | null;
+                /** the folder a build that is handed out (no mirrors) is put in: update, beside the server */
+                dropFolder: string;
+                /** every release newer than this server, newest first */
+                changes: { version: string; released: string; desc: string }[];
+                /** this server's own notes, from the RELEASE_NOTES.md beside it: the running version's first, then the earlier ones; no gateway is asked */
+                notes: { version: string; released: string; desc: string }[];
+                /** this server can download and apply the update itself */
+                canApply: boolean;
+                /** why not, "" when it can */
+                whyNot: string;
+                /** downloaded, checked and waiting for "Restart to update" */
+                staged: { version: string } | null;
+                /** the last update this install applied, or failed to */
+                last: { ok: boolean; from: string; to: string; at: string; replaced: number; removed: number; message: string; log: string } | null;
+                /** the list's plain links while it has no releases */
+                legacyUrls: { title: string; url: string }[];
+            }
+        }
+    },
+    /**
+     * Downloads, checks and stages the newest build for this server (a job)
+     */
+    downloadServerUpdate: {
+        request: {
+            type: "downloadServerUpdate",
+            id: id,
+            payload: {
+                /** Delete the update's zip once it is installed (kept when false) */
+                deleteAfter: boolean
+            }
+        },
+        response: {
+            type: "downloadServerUpdate",
+            id: id,
+            payload: {
+                jobId: number,
+                status: string,
+                progress: number
+            }
+        }
+    },
+    /**
+     * Deletes the staged update
+     */
+    discardServerUpdate: {
+        request: {
+            type: "discardServerUpdate",
+            id: id,
+            payload: any
+        },
+        response: {
+            type: "discardServerUpdate",
+            id: id,
+            payload: {
+                success: boolean
+            }
+        }
+    },
+    /**
+     * Stops the server so its launcher applies the staged update and starts it again
+     */
+    restartToUpdate: {
+        request: {
+            type: "restartToUpdate",
+            id: id,
+            payload: any
+        },
+        response: {
+            type: "restartToUpdate",
+            id: id,
+            payload: {
+                success: boolean,
+                message: string
+            }
+        }
+    },
+    /**
      * The game clients the dffoo_gateway list (clients.json) offers, every version and OS,
      * each with its browser download links. The server downloads nothing
      */
@@ -1047,6 +1191,55 @@ export interface RequestMap {
                     /** GitHub, Mega, Google Drive, then any other */
                     mirrors: { key: string; name: string; url: string }[];
                 }[]
+            }
+        }
+    },
+    /**
+     * A beta build's invite key: whether one is needed. Only a beta build answers it (any other
+     * answers "Unknown action", and the panel shows nothing)
+     */
+    betaState:{
+        request: {
+            type: "betaState",
+            id: id,
+            payload: any
+        },
+        response: {
+            type: "betaState",
+            id: id,
+            payload: {
+                /** the build names a report relay, so it needs a key */
+                required: boolean,
+                /** the key is in (or none is needed) */
+                registered: boolean,
+                /** the name the key was handed out under, "" when none */
+                name: string,
+                /** the terminal is asking for the key too */
+                terminal: boolean
+            }
+        }
+    },
+    /**
+     * A beta build's invite key, typed on the panel. Accepted, the server restarts into the full
+     * game server once it has answered
+     */
+    betaKey:{
+        request: {
+            type: "betaKey",
+            id: id,
+            payload: { key: string }
+        },
+        response: {
+            type: "betaKey",
+            id: id,
+            payload: {
+                ok: boolean,
+                /** the relay could not be reached: worth another try */
+                offline: boolean,
+                /** why not, or the relay's note */
+                msg: string,
+                /** the name the key was handed out under */
+                name: string
             }
         }
     },

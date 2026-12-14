@@ -123,18 +123,6 @@
     margin-top: 10px;
 }
 
-.players-version {
-    font-size: 0.7rem;
-    border: 1px solid #b7a500;
-    color: #b7a500;
-    padding: 0px 4px;
-}
-
-.players-version-other {
-    border-color: #6d6d6d;
-    color: #9a9a9a;
-}
-
 .players-other-note {
     font-size: 0.75rem;
     margin-top: 4px;
