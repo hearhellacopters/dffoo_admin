@@ -45,11 +45,6 @@
     font-size: 0.9rem;
 }
 
-.server-date {
-    font-size: 0.8rem;
-    font-weight: normal;
-}
-
 .server-others {
     font-size: 0.8rem;
     padding: 6px 0px;
@@ -60,12 +55,4 @@
     word-break: break-all;
     padding: 6px 0px;
     user-select: all;
-}
-
-/* the release notes, rendered markdown: the clients page's description frame without its kept line breaks
-   (pre-line there is for plain text; on markdown every newline between list items showed as a blank line) */
-.server-notes {
-    border-top: 1px solid #3a3a3a;
-    padding-top: 6px;
-    margin-top: 4px;
 }

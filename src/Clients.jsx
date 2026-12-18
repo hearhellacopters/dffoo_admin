@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { request } from "./services/socket.js";
+import Markdown from "./components/Markdown.jsx";
+import "./css/Cards.css";
 import "./css/Clients.css";
 
 /**
@@ -14,6 +16,21 @@ const VERSIONS = ["GL", "JP"];
  */
 function sizeText(size) {
     return size > 0 ? `${(size / 1048576).toFixed(1)} MB` : "";
+};
+
+/**
+ * A build's notes as the markdown the cards show. The list carries them as plain text, a label line ending in a
+ * colon over its "- " lines ("Quality of Life:"); the label becomes a heading, as a version is in a patch's notes.
+ *
+ * @param {string} desc
+ * @returns {string}
+ */
+function notesMarkdown(desc) {
+    return desc.trim().split(/\r?\n/).map(line => {
+        const text = line.trim();
+
+        return /^[^\s\-*#>].*:$/.test(text) ? `#### ${text.slice(0, -1)}` : line;
+    }).join("\n");
 };
 
 /**
@@ -85,12 +102,13 @@ export default function Clients({ connected }){
                             <span className="color-yellow clients-other">{`  This server runs ${clientData == undefined ? "" : clientData.version}: a ${group.version} client needs a ${group.version} server.`}</span>
                         }
                     </div>
+                    <div className="card-list">
                     {group.builds.map(build => (
-                        <div key={`${build.game_version}-${build.os}-${build.label}`} className="clients-card">
-                            <div className="clients-name">
+                        <div key={`${build.game_version}-${build.os}-${build.label}`} className="card">
+                            <div className="card-name">
                                 <span title={build.os} className={`clients-os ${build.os == "iOS" ? "ios" : "android"}`} />{build.label}
                             </div>
-                            <div className="sub-header clients-meta">
+                            <div className="sub-header card-meta">
                                 {[
                                     build.os,
                                     build.client_version ? `version ${build.client_version}` : "",
@@ -98,22 +116,23 @@ export default function Clients({ connected }){
                                     build.added ? `added ${build.added}` : ""
                                 ].filter(Boolean).join(" · ")}
                             </div>
-                            <div className="clients-links">
+                            {build.desc ?
+                                <Markdown className="card-notes sub-header" text={notesMarkdown(build.desc)} />
+                                : ""
+                            }
+                            <div className="card-links">
                                 Download from:
                                 {build.mirrors.map(mirror => (
                                     <a key={mirror.key} className="clicky hyperlink" href={mirror.url} target="_blank" rel="noopener noreferrer">{mirror.name}</a>
                                 ))}
                             </div>
                             {build.sha256 ?
-                                <div className="sub-header clients-hash" title="Check the downloaded file against this">sha256 {build.sha256}</div>
-                                : ""
-                            }
-                            {build.desc ?
-                                <div className="clients-desc">{build.desc.trim()}</div>
+                                <div className="sub-header card-hash" title="Check the downloaded file against this">sha256 {build.sha256}</div>
                                 : ""
                             }
                         </div>
                     ))}
+                    </div>
                 </div>
             ))}
         </div>

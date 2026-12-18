@@ -138,8 +138,11 @@ export default function Players({ connected, setNeedsRestart }){
         }
 
         try {
-            // any of the player's device rows names it: the server deletes the player and all its devices
-            const res = await request("deletePlayerID", { id: modal.account.devices[0].id, version: modal.account.version });
+            // any of the player's device rows names it: the server deletes the player and all its devices. A player
+            // no device is linked to is named by its id
+            const res = await request("deletePlayerID", modal.account.devices.length > 0 ?
+                { id: modal.account.devices[0].id, version: modal.account.version } :
+                { player_id: modal.account.player_id, version: modal.account.version });
 
             if (res.type == "deletePlayerID" && res.payload.success) {
                 setActionMessage(`Account ${modal.account.player_id} deleted.`);
@@ -274,7 +277,9 @@ export default function Players({ connected, setNeedsRestart }){
                             </div>
                         </div>
                         <div className="players-devices">
-                            <div className="sub-header">{`${account.devices.length} device${account.devices.length == 1 ? "" : "s"}:`}</div>
+                            <div className="sub-header">{account.devices.length == 0 ?
+                                (account.editable ? "No device linked: Switch Device links one." : "No device linked.") :
+                                `${account.devices.length} device${account.devices.length == 1 ? "" : "s"}:`}</div>
                             {account.devices.map(device => (
                                 <div key={device.id} className="players-device">
                                     <div className="players-device-info">
@@ -354,7 +359,7 @@ export default function Players({ connected, setNeedsRestart }){
             <hr/>
             <div style={{fontSize: "0.8rem"}}>
                 <ul style={{paddingInlineStart:"1.5rem", marginBlockEnd: "0rem"}}>
-                    <li>One card per player, every device (game install) bound to it listed under it.</li>
+                    <li>One card per player, every device (game install) bound to it listed under it. A player whose devices were all moved to other players is listed with none.</li>
                     <li>{`GL and JP players are both listed, each marked with its version. Only the running version's players (${serverVersion || "this server's"}) can be unlinked, switched or deleted here.`}</li>
                     <li>A search is an exact match on one of uuid / player_id / ip_address, and answers the whole player.</li>
                     <li>The dummy test account is never listed.</li>
@@ -468,9 +473,9 @@ export default function Players({ connected, setNeedsRestart }){
                                 <div>Switch Device</div>
                                 <hr/>
                                 <div style={{fontSize: ".8rem"}}>
-                                    Re-link <span className="color-yellow">{modal.account.player_id}</span> to a new device UUID.
+                                    Moves a device onto <span className="color-yellow">{modal.account.player_id}</span>: the game install with that UUID (one that has already opened this server) plays this player from its next start.
                                     <br/><br/>
-                                    {`Current device${modal.account.devices.length == 1 ? "" : "s"}:`}<br/>
+                                    {modal.account.devices.length == 0 ? "Current device: none" : `Current device${modal.account.devices.length == 1 ? "" : "s"}:`}<br/>
                                     {modal.account.devices.map(device => <div key={device.id} className="sub-header">{device.uuid}</div>)}
                                 </div>
                                 <br/>

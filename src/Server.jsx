@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { request, subscribeJobState, trackJob } from "./services/socket.js";
 import Markdown from "./components/Markdown.jsx";
+import "./css/Cards.css";
 import "./css/Clients.css";
 import "./css/Patches.css";
 import "./css/Server.css";
@@ -41,14 +42,14 @@ function targetName(target) {
  */
 function BuildCard({ build }) {
     return (
-        <div className="clients-card">
-            <div className="clients-name">{targetName(build.target)}</div>
-            <div className="sub-header clients-meta">{[build.file, sizeText(build.size)].filter(Boolean).join(" · ")}</div>
+        <div className="card">
+            <div className="card-name">{targetName(build.target)}</div>
+            <div className="sub-header card-meta">{[build.file, sizeText(build.size)].filter(Boolean).join(" · ")}</div>
             {build.mirrors.length == 0 ?
                 // a build the list names and gives no link for: its zip is handed out
                 <div className="sub-header" style={{fontSize: ".8rem"}}>No download link: this build is handed out. The zip you were given is checked against the hash below.</div>
                 :
-                <div className="clients-links">
+                <div className="card-links">
                     Download from:
                     {build.mirrors.map(mirror => (
                         <a key={mirror.key} className="clicky hyperlink" href={mirror.url} target="_blank" rel="noopener noreferrer">{mirror.name}</a>
@@ -56,7 +57,7 @@ function BuildCard({ build }) {
                 </div>
             }
             {build.sha256 ?
-                <div className="sub-header clients-hash" title="Check the file against this">sha256 {build.sha256}</div>
+                <div className="sub-header card-hash" title="Check the file against this">sha256 {build.sha256}</div>
                 : ""
             }
         </div>
@@ -64,15 +65,37 @@ function BuildCard({ build }) {
 };
 
 /**
- * One version's notes: its number, the day it went out, the markdown
+ * One version's notes as a section of the card's markdown: "0.0.5 - 2026-12-14" as its heading, the way a patch's
+ * changelog names a version. A heading inside the notes ("### Fixes") is put below it.
  *
- * @param {{note: {version: string, released: string, desc: string}}} param0
+ * @param {{version: string, released: string, desc: string}} note
+ * @param {string} level the heading's markdown, "###" for a version shown, "####" for one in the history
+ * @returns {string}
  */
-function NotesCard({ note }) {
+function versionMarkdown(note, level) {
+    const body = note.desc ? note.desc.replace(/^#{1,6}[ \t]+/gm, "##### ") : "No notes.";
+
+    return `${level} ${note.version}${note.released ? ` - ${note.released}` : ""}\n${body}`;
+};
+
+/**
+ * The server's notes as one card, laid out as a patch's are: the versions in notes open, the ones in history folded
+ * under "Change history".
+ *
+ * @param {{version: string, notes: {version: string, released: string, desc: string}[], history?: {version: string, released: string, desc: string}[]}} param0
+ */
+function NotesCard({ version, notes, history = [] }) {
+    const parts = notes.map(note => versionMarkdown(note, "###"));
+
+    if (history.length > 0) {
+        // the blank lines inside <details> are what makes the markdown in it render
+        parts.push(`<details>\n<summary>Change history</summary>\n\n${history.map(note => versionMarkdown(note, "####")).join("\n\n")}\n\n</details>`);
+    }
+
     return (
-        <div className="clients-card">
-            <div className="clients-name">{`v${note.version}`}<span className="sub-header server-date">{note.released ? `  ${note.released}` : ""}</span></div>
-            {note.desc ? <Markdown className="server-notes" text={note.desc} /> : <div className="sub-header" style={{fontSize: ".8rem"}}>No notes.</div>}
+        <div className="card">
+            <div className="card-name">{`DFFOO Server - v${version}`}</div>
+            <Markdown className="card-notes sub-header" text={parts.join("\n\n")} />
         </div>
     );
 };
@@ -118,7 +141,6 @@ export default function Server({ connected }){
 
     const [showOthers, setShowOthers] = useState(false);
 
-    const [showEarlier, setShowEarlier] = useState(false);
     /**
      * Delete the update's zip once it is installed, as the Patches page's option
      *
@@ -299,7 +321,6 @@ export default function Server({ connected }){
 
     const ownNotes = notes.length > 0 && running != undefined && notes[0].version == running.version ? notes[0] : undefined;
 
-    const earlierNotes = ownNotes == undefined ? notes : notes.slice(1);
     // the list's notes for the version this server already is are the same text: shown once, from the server's own file
     const listRepeatsOwn = data != undefined && !data.update && data.latest != null && ownNotes != undefined && data.latest.version == ownNotes.version;
 
@@ -307,15 +328,7 @@ export default function Server({ connected }){
         <div className="server-section">
             <div>{ownNotes != undefined ? "What's in this version:" : "Release notes:"}</div>
             <hr/>
-            {ownNotes != undefined ? <NotesCard note={ownNotes} /> : ""}
-            {earlierNotes.length == 0 ? "" :
-                <div>
-                    <div className="hyperlink clicky server-others" onClick={() => setShowEarlier(!showEarlier)}>
-                        {showEarlier ? "Hide the earlier versions" : `Earlier versions (${earlierNotes.length})`}
-                    </div>
-                    {showEarlier ? earlierNotes.map(note => <NotesCard key={note.version} note={note} />) : ""}
-                </div>
-            }
+            <NotesCard version={notes[0].version} notes={notes.slice(0, 1)} history={notes.slice(1)} />
         </div>
     );
 
@@ -451,7 +464,7 @@ export default function Server({ connected }){
                     <div className="server-section">
                         <div className="sub-header" style={{fontSize: ".8rem"}}>{data.message}</div>
                         {data.legacyUrls.length == 0 ? "" :
-                            <div className="clients-links">
+                            <div className="card-links">
                                 Download from:
                                 {data.legacyUrls.map((url, index) => (
                                     <a key={url.url} className="clicky hyperlink" href={url.url} target="_blank" rel="noopener noreferrer">{url.title || `Link ${index + 1}`}</a>
@@ -465,9 +478,10 @@ export default function Server({ connected }){
                             <>
                                 <div>{data.update ? "What changed:" : `Release notes, v${data.latest.version}:`}</div>
                                 <hr/>
-                                {(data.update ? data.changes : [{ version: data.latest.version, released: data.latest.released, desc: data.latest.desc }]).map(change => (
-                                    <NotesCard key={change.version} note={change} />
-                                ))}
+                                <NotesCard
+                                    version={data.latest.version}
+                                    notes={data.update && data.changes.length > 0 ? data.changes : [{ version: data.latest.version, released: data.latest.released, desc: data.latest.desc }]}
+                                />
                             </>
                         }
                         <div style={{marginTop: "10px"}}>{handedOut ? `The v${data.latest.version} builds:` : `Download v${data.latest.version} by hand:`}</div>
@@ -482,7 +496,7 @@ export default function Server({ connected }){
                                 <div className="hyperlink clicky server-others" onClick={() => setShowOthers(!showOthers)}>
                                     {showOthers ? "Hide the other systems" : `Other systems (${data.latest.others.length})`}
                                 </div>
-                                {showOthers ? data.latest.others.map(build => <BuildCard key={build.target} build={build} />) : ""}
+                                {showOthers ? <div className="card-list">{data.latest.others.map(build => <BuildCard key={build.target} build={build} />)}</div> : ""}
                             </div>
                         }
                     </div>

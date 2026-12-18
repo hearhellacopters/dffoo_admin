@@ -16,20 +16,6 @@
     font-size: 0.75rem;
 }
 
-.clients-card {
-    border: 1px solid #3a3a3a;
-    background-color: #202020;
-    padding: 10px;
-    margin-bottom: 8px;
-    overflow-wrap: break-word;
-}
-
-.clients-name {
-    font-size: 1.1rem;
-    font-weight: bold;
-    padding-bottom: 4px;
-}
-
 /* the Assets page's OS icons (App.css .android / .ios masks), drawn in the text colour */
 .clients-os {
     display: inline-block;
@@ -38,34 +24,6 @@
     margin-right: 6px;
     vertical-align: -2px;
     background-color: currentColor;
-}
-
-.clients-meta {
-    font-size: 0.8rem;
-    padding-bottom: 6px;
-}
-
-.clients-links {
-    font-size: 0.9rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    padding-bottom: 4px;
-}
-
-.clients-hash {
-    font-size: 0.7rem;
-    word-break: break-all;
-    padding-bottom: 4px;
-}
-
-.clients-desc {
-    font-size: 0.8rem;
-    white-space: pre-line;
-    border-top: 1px solid #3a3a3a;
-    padding-top: 6px;
-    margin-top: 4px;
 }
 
 .clients-header {

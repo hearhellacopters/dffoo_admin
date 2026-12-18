@@ -23,6 +23,13 @@
     margin: 8px 0px 4px;
 }
 
+/* a heading inside a version's notes ("Fixes"), under the version's own */
+.markdown h5,
+.markdown h6 {
+    font-size: 0.8rem;
+    margin: 6px 0px 2px;
+}
+
 .markdown ul,
 .markdown ol {
     margin: 4px 0px;

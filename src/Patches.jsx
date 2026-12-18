@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { subscribeJobState, trackJob, request } from "./services/socket.js";
 import Markdown from "./components/Markdown.jsx";
+import "./css/Cards.css";
 import "./css/Clients.css";
 import "./css/Patches.css";
 
@@ -549,10 +550,10 @@ export default function Patches({ connected, setNeedsRestart }) {
                 ];
 
                 return (
-                    <div key={patch.name || index} className="patches-card">
+                    <div key={patch.name || index} className="card">
                         <div className="patches-card-info">
-                            <div className="patches-name">{patch.game_version == "GL" ? "🌎" : <span title="Japanese" className="jpFlag miniFlag" />}{" "}{displayName(patch.name) + " - v" + patch.patch_version}</div>
-                            <Markdown className="patches-desc sub-header" text={patch.desc} />
+                            <div className="card-name">{patch.game_version == "GL" ? "🌎" : <span title="Japanese" className="jpFlag miniFlag" />}{" "}{displayName(patch.name) + " - v" + patch.patch_version}</div>
+                            <Markdown className="card-notes sub-header" text={patch.desc} />
                             <div className="patches-links-toggle">
                                 <span className="clicky hyperlink" onClick={() => setOpenLinks(openLinks == patch.name ? undefined : patch.name)}>
                                     {openLinks == patch.name ? "Hide download links" : "Download links"}
@@ -610,9 +611,9 @@ export default function Patches({ connected, setNeedsRestart }) {
      * A job this tab did not start, or one of another kind, is reported above the list
      */
     const foreignJob = activeJob != undefined && activeJob.name == null ?
-        <div className="patches-card" title="A job this tab did not start, followed from the server">
+        <div className="card" title="A job this tab did not start, followed from the server">
             <div className="patches-card-info">
-                <div className="patches-name">{`${jobLabel(activeJob.type)} in progress`}</div>
+                <div className="card-name">{`${jobLabel(activeJob.type)} in progress`}</div>
             </div>
             <div className="patches-card-actions">
                 {jobBlock(activeJob)}

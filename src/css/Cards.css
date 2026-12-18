@@ -1,0 +1,47 @@
+/* The cards of the Patches, Clients and Server pages, one look for all three: a name, a line about the thing, its
+   notes (markdown, the patch changelog's layout), then its downloads and hash. */
+.card {
+    border: 1px solid #3a3a3a;
+    background-color: #202020;
+    padding: 10px;
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+/* cards one under another */
+.card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.card-name {
+    font-size: 1.2rem;
+    font-weight: bold;
+    padding-bottom: 5px;
+}
+
+.card-meta {
+    font-size: 0.8rem;
+    padding-bottom: 6px;
+}
+
+/* with sub-header: the notes in the page's quieter grey */
+.card-notes {
+    padding-bottom: 6px;
+}
+
+.card-links {
+    font-size: 0.8rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 4px;
+}
+
+.card-hash {
+    font-size: 0.7rem;
+    word-break: break-all;
+    padding-bottom: 4px;
+}

@@ -7,12 +7,6 @@
     font-size: 0.9rem;
 }
 
-.patches-card {
-    border: 1px solid #3a3a3a;
-    background-color: #202020;
-    padding: 10px;
-}
-
 .patches-card-info {
     min-width: 0;
     overflow-wrap: break-word;
@@ -24,12 +18,6 @@
     flex-wrap: wrap; */
     gap: 8px;
     margin-top: 8px;
-}
-
-.patches-name {
-    font-size: 1.2rem;
-    font-weight: bold;
-    padding-bottom: 5px;
 }
 
 .patches-warning {
@@ -67,10 +55,6 @@
 .patches-page-info {
     margin: 0px 10px;
     font-size: 0.9rem;
-}
-
-.patches-desc {
-    padding-bottom: 6px;
 }
 
 .patches-links-toggle {
