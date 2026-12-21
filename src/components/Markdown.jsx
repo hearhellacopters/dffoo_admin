@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
+import { headingSlug } from "../services/headingSlug.js";
 import "../css/Markdown.css";
 
 /**
@@ -36,26 +37,54 @@ function hookLinks() {
  * description can never run a script or reach outside its card.
  *
  * @param {string} text
+ * @param {boolean} [anchors] give every heading its anchor (`headingSlug`) as its id, written into the HTML
+ * itself so it is still there after the page draws again
  * @returns {string}
  */
-function markdownToSafeHtml(text) {
+function markdownToSafeHtml(text, anchors) {
     hookLinks();
 
     const html = marked.parse(typeof text == "string" ? text : "", { gfm: true, breaks: true, async: false });
 
-    return DOMPurify.sanitize(/** @type {string} */ (html), {
+    const clean = DOMPurify.sanitize(/** @type {string} */ (html), {
         FORBID_TAGS: FORBID_TAGS,
         FORBID_ATTR: ["style"]
     });
+
+    if (!anchors) {
+        return clean;
+    }
+
+    const holder = document.createElement("template");
+
+    holder.innerHTML = clean;
+
+    const taken = new Set();
+
+    for (const heading of holder.content.querySelectorAll("h1, h2, h3, h4")) {
+        const base = headingSlug(heading.textContent || "");
+
+        let id = base;
+
+        for (let n = 1; taken.has(id); n++) {
+            id = `${base}-${n}`;
+        }
+
+        taken.add(id);
+
+        heading.id = id;
+    }
+
+    return holder.innerHTML;
 };
 
 /**
  * Renders a markdown string, sanitized.
  *
- * @param {{text: string, className?: string}} props
+ * @param {{text: string, className?: string, anchors?: boolean}} props
  */
-export default function Markdown({ text, className }) {
-    const html = useMemo(() => markdownToSafeHtml(text), [text]);
+export default function Markdown({ text, className, anchors }) {
+    const html = useMemo(() => markdownToSafeHtml(text, anchors), [text, anchors]);
 
     return <div className={`markdown${className ? " " + className : ""}`} dangerouslySetInnerHTML={{ __html: html }} />;
 }

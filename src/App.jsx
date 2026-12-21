@@ -11,6 +11,7 @@ import Clients from './Clients.jsx';
 import Assets from './Assets.jsx';
 import Patches from './Patches.jsx';
 import Players from './Players.jsx';
+import Guide from './Guide.jsx';
 import TestPage from './testPage.jsx';
 import './css/App.css';
 
@@ -143,6 +144,12 @@ export default function App() {
                                     <Players 
                                         connected={connected}
                                         setNeedsRestart={setNeedsRestart}
+                                    />
+                                } />
+
+                                <Route path="/guide" exact element={
+                                    <Guide
+                                        connected={connected}
                                     />
                                 } />
 

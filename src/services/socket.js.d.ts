@@ -33,6 +33,7 @@ export type typeMsgRequests =
     | "checkServerVersion"
     | "switchDevice"
     | "getClients"
+    | "getSetupGuide"
     | "getServerUpdate"
     | "downloadServerUpdate"
     | "discardServerUpdate"
@@ -254,14 +255,6 @@ export interface RequestMap {
                  */
                 COOP_PORT: string;
                 /**
-                 * If the alpha test board is on
-                 */
-                ALPHA: boolean;
-                /**
-                 * Port of the alpha test board
-                 */
-                ALPHA_PORT: string;
-                /**
                  * Machine operating system
                  */
                 MACHINE_OS: string;
@@ -441,17 +434,13 @@ export interface RequestMap {
                  */
                 COOP_PORT: string;
                 /**
-                 * Enables the alpha test board.
-                 */
-                ALPHA: boolean;
-                /**
-                 * Port of the alpha test board (default 8010).
-                 */
-                ALPHA_PORT: string;
-                /**
                  * Level the log file writes at
                  */
                 LOG_LEVEL: "debug"| "warn" | "error" | "info";
+                /**
+                 * A beta server's own level, used whatever LOG_LEVEL says; absent once the beta is over
+                 */
+                LOG_LEVEL_FORCED?: string;
             }
         }
     },
@@ -1148,6 +1137,49 @@ export interface RequestMap {
             payload: {
                 success: boolean,
                 message: string
+            }
+        }
+    },
+    /**
+     * The Getting started list on Home and the Guide page: which setup steps the server sees done,
+     * and its USER_GUIDE.md as markdown (left out when asked with guide false)
+     */
+    getSetupGuide:{
+        request: {
+            type: "getSetupGuide",
+            id: id,
+            payload?: {
+                /**
+                 * False leaves the guide's text out of the answer
+                 */
+                guide?: boolean
+            }
+        },
+        response: {
+            type: "getSetupGuide",
+            id: id,
+            payload: {
+                /**
+                 * Return only. The version the server runs
+                 */
+                version: "GL" | "JP",
+                /**
+                 * Return only. Each setup step, done or not
+                 */
+                steps: {
+                    assets: boolean,
+                    patch: boolean,
+                    player: boolean,
+                    account: boolean
+                },
+                /**
+                 * Return only. Whether the panel's password is still the default (the password itself is never sent)
+                 */
+                default_password: boolean,
+                /**
+                 * Return only. The guide as markdown, "" when there is none or it was not asked for
+                 */
+                guide: string
             }
         }
     },

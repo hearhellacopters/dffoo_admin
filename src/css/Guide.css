@@ -1,0 +1,83 @@
+/* The Guide page: the server's USER_GUIDE.md as a page. The markdown styles are the cards' (small type, tight
+   margins); a whole guide reads better larger and looser. */
+.guide {
+    max-width: 52rem;
+}
+
+.guide-contents {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.85rem;
+    margin: 10px 0 18px;
+    max-width: 30rem;
+}
+
+.markdown.guide-text {
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+
+.markdown.guide-text p {
+    margin: 8px 0px;
+}
+
+.markdown.guide-text h1 {
+    font-size: 1.4rem;
+    margin: 0 0 10px;
+}
+
+.markdown.guide-text h2 {
+    font-size: 1.2rem;
+    margin: 26px 0 8px;
+    padding-top: 12px;
+    border-top: 1px solid #3a3a3a;
+    color: #fcf80a;
+}
+
+.markdown.guide-text h3 {
+    font-size: 1rem;
+    margin: 18px 0 6px;
+}
+
+.markdown.guide-text ul,
+.markdown.guide-text ol {
+    margin: 8px 0px;
+}
+
+.markdown.guide-text li {
+    margin: 4px 0px;
+}
+
+.markdown.guide-text pre {
+    background-color: #202020;
+    border: 1px solid #3a3a3a;
+    padding: 8px;
+    overflow-x: auto;
+}
+
+.markdown.guide-text table {
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 0.8rem;
+}
+
+.markdown.guide-text th,
+.markdown.guide-text td {
+    border: 1px solid #3a3a3a;
+    padding: 4px 8px;
+    text-align: left;
+    vertical-align: top;
+}
+
+.markdown.guide-text th {
+    background-color: #2a2a2a;
+}
+
+/* a section opened from a link is not hidden under the header */
+.markdown.guide-text h1,
+.markdown.guide-text h2,
+.markdown.guide-text h3,
+.markdown.guide-text h4 {
+    scroll-margin-top: 60px;
+}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from 'react-router-dom';
 import { request } from "./services/socket.js";
+import GettingStarted from "./components/GettingStarted.jsx";
 import './css/Home.css';
 
 /**
@@ -158,6 +159,7 @@ export default function Home({ connected, setNeedsRestart }) {
                     Current Configuration.
                 </div>
             </h3>
+            <GettingStarted connected={connected} serverUrl={currentConsts == undefined ? undefined : currentConsts.SERVER_URL} />
             {currentConsts == undefined ? "" : 
                 <div>
                     {hasUpdate == false ? "" :
@@ -175,11 +177,10 @@ export default function Home({ connected, setNeedsRestart }) {
                     {serverDB == undefined ? "" :
                         <div style={{fontSize: ".8rem"}}>
                             {
+                                // neither installed: the Getting started list says so
                                 serverDB.assets[currentConsts.VER].Android == undefined && serverDB.assets[currentConsts.VER].iOS == undefined 
                                 ?
-                                <div>
-                                    ❌ No asset packages installed for selected region.<br/>&nbsp;- <Link className="hyperlink clicky" to="/assets">Install them here.</Link>
-                                </div>
+                                ""
                                 : 
                                 serverDB.assets[currentConsts.VER].Android == undefined
                                 ?

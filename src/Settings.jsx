@@ -25,8 +25,6 @@ export default function Settings({ connected, setNeedsRestart }) {
 
     const [coopPortOK    , setCoopPortOK    ] = useState(true);
 
-    const [alphaPortOK   , setAlphaPortOK   ] = useState(true);
-
     const [IPAddressOK   , setIPAddressOK   ] = useState(true);
     /**
      * @type {[import('./services/socket.js').RequestMap["getEnvValues"]["response"]["payload"] | undefined, (any)=> void]}
@@ -51,10 +49,6 @@ export default function Settings({ connected, setNeedsRestart }) {
 
     const [COOP_PORT     , setCOOP_PORT     ] = useState("5055");
 
-    const [ALPHA         , setALPHA         ] = useState(false);
-
-    const [ALPHA_PORT    , setALPHA_PORT    ] = useState("8010");
-
     const [ADMIN_USERNAME, setADMIN_USERNAME] = useState("admin");
     /**
      * Never loaded from the server: empty means keep the current password
@@ -62,6 +56,10 @@ export default function Settings({ connected, setNeedsRestart }) {
     const [ADMIN_PASSWORD, setADMIN_PASSWORD] = useState("");
 
     const [LOG_LEVEL     , setLOG_LEVEL     ] = useState("error");
+    /**
+     * The level a beta build logs at whatever LOG_LEVEL says (sent by beta servers alone)
+     */
+    const [LOG_FORCED    , setLOG_FORCED    ] = useState("");
 
     const [logsPurged    , setLogsPurged    ] = useState();
 
@@ -96,11 +94,9 @@ export default function Settings({ connected, setNeedsRestart }) {
 
                         setCOOP_PORT(`${response.payload.COOP_PORT}`);
 
-                        setALPHA(!!response.payload.ALPHA);
-
-                        setALPHA_PORT(`${response.payload.ALPHA_PORT}`);
-
                         setLOG_LEVEL(response.payload.LOG_LEVEL);
+
+                        setLOG_FORCED(response.payload.LOG_LEVEL_FORCED || "");
                     } else {
                         console.error("Error on getEnvValues return.");
                     }
@@ -220,17 +216,6 @@ export default function Settings({ connected, setNeedsRestart }) {
                     markChange(key, value, ok);
                 }
                 break;
-            case "ALPHA_PORT":
-                {
-                    setALPHA_PORT(value);
-
-                    const ok = PORT_PATTERN.test(value);
-
-                    setAlphaPortOK(ok);
-
-                    markChange(key, value, ok);
-                }
-                break;
             case "USE_HTTPS":
                 setUSE_HTTPS(isChecked);
 
@@ -243,11 +228,6 @@ export default function Settings({ connected, setNeedsRestart }) {
                 break;
             case "COOP":
                 setCOOP(isChecked);
-
-                markChange(key, isChecked);
-                break;
-            case "ALPHA":
-                setALPHA(isChecked);
 
                 markChange(key, isChecked);
                 break;
@@ -273,7 +253,7 @@ export default function Settings({ connected, setNeedsRestart }) {
 
     const hasUpdates = Object.keys(updatedValues).length > 0;
 
-    const formOK = portOK && adminPortOK && coopPortOK && alphaPortOK && IPAddressOK;
+    const formOK = portOK && adminPortOK && coopPortOK && IPAddressOK;
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -434,38 +414,6 @@ export default function Settings({ connected, setNeedsRestart }) {
                     <br/>
                     <input
                         type="checkbox"
-                        name="ALPHA"
-                        id="ALPHA"
-                        checked={ALPHA}
-                        title="Enable the alpha test board."
-                        onChange={(e) => handleChange(e)}
-                    />
-                    <label
-                        htmlFor="ALPHA"
-                        title="Enable the alpha test board."
-                    >
-                        &nbsp;Enable Alpha test board?<br/>
-                        <span className='sub-header'>Serves the alpha test board<br/>on its own port.</span>
-                    </label>
-                    <br/>
-                    <label htmlFor="ALPHA_PORT">
-                        Alpha Port:
-                    </label>
-                    <br/>
-                    <div style={{display:"flex"}}>
-                        <input
-                            type="number"
-                            name="ALPHA_PORT"
-                            id="ALPHA_PORT"
-                            value={ALPHA_PORT}
-                            onChange={(e) => handleChange(e)}
-                            placeholder="8010"
-                        />
-                        <span title={alphaPortOK ? "Port format ok!" : "Port in incorrect format"}>&nbsp;{alphaPortOK ? "✅" : "❌"}</span>
-                    </div>
-                    <br/>
-                    <input
-                        type="checkbox"
                         name="USE_HTTPS"
                         id="USE_HTTPS"
                         checked={USE_HTTPS}
@@ -514,6 +462,9 @@ export default function Settings({ connected, setNeedsRestart }) {
                         <option value="warn">warn</option>
                         <option value="info">info</option>
                     </select>
+                    {LOG_FORCED == "" ? "" :
+                        <span className='sub-header'>This beta build logs at {LOG_FORCED} level whatever is<br/>picked here; the pick applies once the beta is over.</span>
+                    }
                     <br/>
                     <div
                         title="Delete old log files."

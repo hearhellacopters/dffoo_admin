@@ -1,0 +1,80 @@
+/* The Getting started list on Home: the steps a new install has left, in order. */
+.getting-started {
+    margin: 10px 5px;
+    max-width: 46rem;
+}
+
+.getting-started-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    font-size: 0.8rem;
+}
+
+.getting-started-head .card-name {
+    padding-bottom: 0;
+}
+
+.getting-started-list {
+    margin: 10px 0 0;
+    padding-inline-start: 1.6rem;
+    font-size: 0.9rem;
+}
+
+.getting-started-list li {
+    padding: 4px 0;
+}
+
+.getting-started-title {
+    font-weight: bold;
+}
+
+.getting-started-mark {
+    display: inline-block;
+    width: 1.3rem;
+    color: #bbb;
+}
+
+/* a finished step steps back, the next one to do stands out */
+.getting-started-done {
+    color: #8a8a8a;
+}
+
+.getting-started-done .getting-started-title {
+    font-weight: normal;
+}
+
+.getting-started-done .getting-started-mark {
+    color: #3ac24a;
+}
+
+.getting-started-next .getting-started-title {
+    color: #fcf80a;
+}
+
+.getting-started-text {
+    font-size: 0.8rem;
+    line-height: 1.5;
+    padding: 2px 0 2px 1.3rem;
+    color: #ddd;
+}
+
+.getting-started-text code {
+    font-family: monospace;
+    background-color: #2f2f2f;
+    padding: 0 3px;
+}
+
+.getting-started-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    padding-top: 3px;
+}
+
+.getting-started-tip {
+    border-top: 1px solid #3a3a3a;
+    margin-top: 6px;
+    padding: 8px 0 0;
+}
