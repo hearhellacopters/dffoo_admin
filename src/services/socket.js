@@ -56,7 +56,7 @@ let reconnectAttempts = 0;
  *
  * @type {JobState}
  */
-let jobState = { running: false, jobId: null, type: null, task: "", status: "", progress: 0, success: undefined };
+let jobState = { running: false, jobId: null, type: null, name: null, task: "", status: "", progress: 0, success: undefined };
 
 const jobListeners = new Set();
 
@@ -142,6 +142,7 @@ function handleJobMessage(msg) {
             running: !!payload.running,
             jobId: payload.jobId == undefined ? null : payload.jobId,
             type: payload.type || null,
+            name: payload.name || null,
             task: payload.task || "",
             status: payload.status || "",
             progress: payload.progress || 0,
@@ -154,14 +155,17 @@ function handleJobMessage(msg) {
     if (payload.jobId == undefined) {
         return;
     }
-    // the type is only known when the job is the one already cached
+    // the type and the name are only known when the job is the one already cached
     const type = jobState.jobId === payload.jobId ? jobState.type : null;
+
+    const name = jobState.jobId === payload.jobId ? jobState.name : null;
 
     if (msg.type === "jobProgress") {
         setJobState({
             running: true,
             jobId: payload.jobId,
             type: type,
+            name: name,
             task: payload.task,
             status: payload.status,
             progress: payload.progress,
@@ -175,6 +179,7 @@ function handleJobMessage(msg) {
         running: false,
         jobId: payload.jobId,
         type: type,
+        name: name,
         task: payload.task,
         status: payload.status,
         progress: payload.success ? 100 : 0,
@@ -367,14 +372,16 @@ export function subscribeJobState(handler) {
  * @param {number} jobId Job reference from the reply
  * @param {JobType} type Which job it is
  * @param {string} status First status line from the reply
+ * @param {string} [name] The patch it works on
  */
-export function trackJob(jobId, type, status) {
+export function trackJob(jobId, type, status, name) {
     const same = jobState.jobId === jobId;
 
     setJobState({
         running: same ? jobState.running : true,
         jobId: jobId,
         type: type,
+        name: name || (same ? jobState.name : null),
         task: same ? jobState.task : "",
         status: same ? jobState.status : (status || ""),
         progress: same ? jobState.progress : 0,

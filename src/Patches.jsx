@@ -76,10 +76,11 @@ export default function Patches({ connected, setNeedsRestart }) {
      *
      * @type {[import('./services/socket.js').JobState, (any)=> void]}
      */
-    const [job          , setJob          ] = useState({ running: false, jobId: null, type: null, task: "", status: "", progress: 0, success: undefined });
+    const [job          , setJob          ] = useState({ running: false, jobId: null, type: null, name: null, task: "", status: "", progress: 0, success: undefined });
     /**
-     * The running patch job as shown. `name` is `null` for a job this tab did
-     * not start (a reload mid install, or another tab's job).
+     * The running patch job as shown, in the card of the patch `name`: the server
+     * names it, so a page left and come back to, a reload and another tab all show
+     * it there. `null` for a job of unknown kind.
      *
      * @type {[{name: string?, type: string?, progress: number, status: string, task: string} | undefined, (any)=> void]}
      */
@@ -103,12 +104,6 @@ export default function Patches({ connected, setNeedsRestart }) {
      * @type {[string | undefined, (any)=> void]}
      */
     const [openLinks    , setOpenLinks    ] = useState();
-    /**
-     * Patch names of the jobs this tab started, by jobId
-     *
-     * @type {import('react').MutableRefObject<Map<number, string>>}
-     */
-    const ownJobs = useRef(new Map());
     /**
      * The jobId last seen running, to notice its completion
      *
@@ -164,10 +159,8 @@ export default function Patches({ connected, setNeedsRestart }) {
 
             followedJob.current = job.jobId;
 
-            const name = ownJobs.current.get(job.jobId);
-
             setActiveJob({
-                name: name == undefined ? null : name,
+                name: job.name,
                 type: job.type,
                 progress: job.progress,
                 status: job.status,
@@ -183,9 +176,7 @@ export default function Patches({ connected, setNeedsRestart }) {
         // the followed job just completed
         followedJob.current = null;
 
-        const name = ownJobs.current.get(job.jobId);
-
-        setLastJob({ name: name == undefined ? null : name, task: job.task, status: job.status, success: !!job.success });
+        setLastJob({ name: job.name, task: job.task, status: job.status, success: !!job.success });
 
         setActiveJob();
 
@@ -417,11 +408,9 @@ export default function Patches({ connected, setNeedsRestart }) {
                 return;
             }
 
-            ownJobs.current.set(res.payload.jobId, patch.name);
-
             setActiveJob({ name: patch.name, type: type, progress: 0, status: res.payload.status, task: "Starting..." });
 
-            trackJob(res.payload.jobId, type, res.payload.status);
+            trackJob(res.payload.jobId, type, res.payload.status, patch.name);
         } catch (error) {
             console.error(error);
         }
@@ -608,12 +597,20 @@ export default function Patches({ connected, setNeedsRestart }) {
     );
 
     /**
-     * A job this tab did not start, or one of another kind, is reported above the list
+     * Whether a patch has its card on the page of the list being shown
+     *
+     * @param {string?} name
      */
-    const foreignJob = activeJob != undefined && activeJob.name == null ?
-        <div className="card" title="A job this tab did not start, followed from the server">
+    const hasCard = (name) => serverDB != undefined && currentConsts != undefined && pagePatches.some(patch => patch.name == name);
+
+    /**
+     * A job with no card to show it in (its patch is on another page of the list, or the list could not be read), or
+     * one of another kind, is reported above the list
+     */
+    const otherJob = activeJob != undefined && !hasCard(activeJob.name) ?
+        <div className="card patches-other-job">
             <div className="patches-card-info">
-                <div className="card-name">{`${jobLabel(activeJob.type)} in progress`}</div>
+                <div className="card-name">{`${jobLabel(activeJob.type)} in progress${activeJob.name == null ? "" : `: ${displayName(activeJob.name)}`}`}</div>
             </div>
             <div className="patches-card-actions">
                 {jobBlock(activeJob)}
@@ -623,7 +620,7 @@ export default function Patches({ connected, setNeedsRestart }) {
         <div style={{fontSize: ".8rem"}} className="color-yellow">
             {`⚠️ ${jobLabel(job.type)} is running on the server. Wait for it to finish before starting a patch job.`}
         </div>
-        : lastJob != undefined && lastJob.name == null ?
+        : lastJob != undefined && !hasCard(lastJob.name) ?
         <div style={{fontSize: ".8rem"}} className={lastJob.success ? "color-green" : "color-red"}>
             {`${lastJob.task} ${lastJob.status}`}
         </div>
@@ -661,7 +658,7 @@ export default function Patches({ connected, setNeedsRestart }) {
                 </div>
             </div>
             <hr/>
-            {foreignJob}
+            {otherJob}
             {patchError == undefined ? "" :
                 <div style={{fontSize: ".8rem"}} className="color-yellow">
                     {`⚠️ ${patchError}`}

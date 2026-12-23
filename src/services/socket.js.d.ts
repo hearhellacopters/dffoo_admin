@@ -95,6 +95,10 @@ export interface JobState {
      */
     type: JobType | null;
     /**
+     * The patch a patch job works on, `null` for any other job
+     */
+    name: string | null;
+    /**
      * Title of task
      */
     task: string;
@@ -635,6 +639,10 @@ export interface RequestMap {
                  * Which job it is, `null` when none
                  */
                 type: JobType | null,
+                /**
+                 * The patch a patch job works on, `null` for any other job
+                 */
+                name: string | null,
                 /**
                  * Title of task
                  */

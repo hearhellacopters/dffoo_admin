@@ -163,6 +163,8 @@ progress {
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
+  /* Firefox adds the border to a 100% width otherwise */
+  box-sizing: border-box;
   border: 1px solid #1e1e1e;
   accent-color: #0b78f5;
   border-radius: 10px;
@@ -186,7 +188,6 @@ progress::-webkit-progress-value {
 progress::-moz-progress-bar {
   background-color: #0b78f5;
   border-radius: 10px;
-  position: absolute;
   transition: all 0.5s ease;
 }
 

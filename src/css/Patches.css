@@ -7,6 +7,13 @@
     font-size: 0.9rem;
 }
 
+/* a job with no card in the list, as wide as the cards under it */
+.patches-other-job {
+    margin-top: 10px;
+    max-width: 40rem;
+    box-sizing: border-box;
+}
+
 .patches-card-info {
     min-width: 0;
     overflow-wrap: break-word;
