@@ -250,6 +250,19 @@ export default function Players({ connected, setNeedsRestart }){
         return `A ${account.version} player: start the server as ${account.version} to change it.`;
     };
 
+    /**
+     * What a device that loses its player still holds: the game keeps the opened quests in its own save, and would show
+     * them to the next player there. GL's client resets itself when the server asks, JP's has to be reset by hand
+     *
+     * @param {{version: string}} account
+     * @returns {string}
+     */
+    function deviceResetNote(account) {
+        return account.version == "GL" ?
+            "The game on a device still remembers which quests this player opened. It asks to be reset the next time it starts: answer Yes, and the new player there starts clean." :
+            "The game on a device still remembers which quests this player opened, and would show them as open to the next one. First choose ユーザーデータ削除 (Delete User Data) in the game's Options on that device.";
+    };
+
     const totalPages = accounts == undefined ? 1 : Math.max(1, Math.ceil(accounts.length / PAGE_SIZE));
 
     const pageAccounts = accounts == undefined ? [] : accounts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -442,6 +455,7 @@ export default function Players({ connected, setNeedsRestart }){
                                     <ul style={{paddingInlineStart:"1.5rem"}}>
                                         <li>The player and its data stay, on its other devices.</li>
                                         <li>A game still running on this device is logged out, and starts a new account there next time.</li>
+                                        <li><span className="color-yellow">{deviceResetNote(modal.account)}</span></li>
                                     </ul>
                                 </div>
                                 <div className="players-modal-buttons">
@@ -459,7 +473,8 @@ export default function Players({ connected, setNeedsRestart }){
                                     <ul style={{paddingInlineStart:"1.5rem"}}>
                                         <li>All player data for this account will be deleted.</li>
                                         <li>{`All ${modal.account.devices.length} device${modal.account.devices.length == 1 ? "" : "s"} linked to it are removed.`}</li>
-                                        <li>Any user accounts using this player ID get a new one.</li>
+                                        <li>It is taken off every account site user's list.</li>
+                                        {modal.account.devices.length == 0 ? "" : <li><span className="color-yellow">{deviceResetNote(modal.account)}</span></li>}
                                         <li><span className="color-red">This can not be undone.</span></li>
                                     </ul>
                                 </div>
@@ -474,6 +489,8 @@ export default function Players({ connected, setNeedsRestart }){
                                 <hr/>
                                 <div style={{fontSize: ".8rem"}}>
                                     Moves a device onto <span className="color-yellow">{modal.account.player_id}</span>: the game install with that UUID (one that has already opened this server) plays this player from its next start.
+                                    <br/><br/>
+                                    <span className="color-yellow">If another player was played on that device, choose {modal.account.version == "GL" ? "Delete User Data" : "ユーザーデータ削除 (Delete User Data)"} in the game&apos;s Options there first, start the game once, then enter the UUID it has now. Without that, this player sees the other one&apos;s quests as open.</span>
                                     <br/><br/>
                                     {modal.account.devices.length == 0 ? "Current device: none" : `Current device${modal.account.devices.length == 1 ? "" : "s"}:`}<br/>
                                     {modal.account.devices.map(device => <div key={device.id} className="sub-header">{device.uuid}</div>)}
