@@ -1,71 +1,133 @@
-/* The Guide page: the server's USER_GUIDE.md as a page. The markdown styles are the cards' (small type, tight
-   margins); a whole guide reads better larger and looser. */
-.guide {
-    max-width: 52rem;
+/* The Guide page: the server's USER_GUIDE.md, a card for each section, folded under its name. The markdown styles are
+   the cards' (small bold type, tight margins); a guide reads better larger, looser and in plain weight. */
+.guide-tools {
+    display: flex;
+    gap: 14px;
+    font-size: 0.8rem;
+    margin: 12px 0 8px;
 }
 
-.guide-contents {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 0.85rem;
-    margin: 10px 0 18px;
-    max-width: 30rem;
+.guide-section {
+    margin-bottom: 8px;
+    scroll-margin-top: 60px;
+}
+
+.guide-section > summary {
+    cursor: pointer;
+    font-size: 1.05rem;
+}
+
+.guide-section[open] > summary {
+    color: #fcf80a;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #3a3a3a;
+}
+
+.guide-section > .guide-text {
+    padding: 10px 4px 4px;
+}
+
+/* the entries of a section that is a list of them (Troubleshooting) */
+.guide-entries {
+    padding-top: 4px;
+}
+
+.guide-entry {
+    border-bottom: 1px solid #3a3a3a;
+    scroll-margin-top: 60px;
+}
+
+.guide-entry:last-child {
+    border-bottom: none;
+}
+
+.guide-entry > summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 9px 4px;
+}
+
+.guide-entry[open] > summary {
+    color: #fcf80a;
+}
+
+.guide-entry > .guide-text {
+    padding: 0 4px 12px 1.3rem;
+}
+
+@media (hover: hover) {
+    .guide-section > summary:hover,
+    .guide-entry > summary:hover {
+        color: #f7f91d;
+    }
 }
 
 .markdown.guide-text {
     font-size: 0.9rem;
-    line-height: 1.55;
+    font-weight: normal;
+    line-height: 1.6;
+    color: #ddd;
+}
+
+.markdown.guide-text b,
+.markdown.guide-text strong {
+    color: #fff;
 }
 
 .markdown.guide-text p {
-    margin: 8px 0px;
+    margin: 10px 0px;
 }
 
-.markdown.guide-text h1 {
-    font-size: 1.4rem;
-    margin: 0 0 10px;
+.markdown.guide-text > :first-child {
+    margin-top: 0px;
 }
 
-.markdown.guide-text h2 {
-    font-size: 1.2rem;
-    margin: 26px 0 8px;
-    padding-top: 12px;
-    border-top: 1px solid #3a3a3a;
-    color: #fcf80a;
+.markdown.guide-text > :last-child {
+    margin-bottom: 0px;
 }
 
 .markdown.guide-text h3 {
     font-size: 1rem;
+    color: #fff;
+    margin: 22px 0 6px;
+}
+
+.markdown.guide-text h4 {
+    font-size: 0.9rem;
+    color: #fff;
     margin: 18px 0 6px;
 }
 
 .markdown.guide-text ul,
 .markdown.guide-text ol {
-    margin: 8px 0px;
+    margin: 10px 0px;
 }
 
 .markdown.guide-text li {
-    margin: 4px 0px;
+    margin: 6px 0px;
 }
 
 .markdown.guide-text pre {
-    background-color: #202020;
+    background-color: #181818;
     border: 1px solid #3a3a3a;
     padding: 8px;
     overflow-x: auto;
 }
 
+.markdown.guide-text pre code {
+    background-color: transparent;
+}
+
 .markdown.guide-text table {
     border-collapse: collapse;
-    margin: 10px 0;
+    margin: 12px 0;
     font-size: 0.8rem;
 }
 
 .markdown.guide-text th,
 .markdown.guide-text td {
     border: 1px solid #3a3a3a;
-    padding: 4px 8px;
+    padding: 5px 8px;
     text-align: left;
     vertical-align: top;
 }
@@ -75,8 +137,6 @@
 }
 
 /* a section opened from a link is not hidden under the header */
-.markdown.guide-text h1,
-.markdown.guide-text h2,
 .markdown.guide-text h3,
 .markdown.guide-text h4 {
     scroll-margin-top: 60px;

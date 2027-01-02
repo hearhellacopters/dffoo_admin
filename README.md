@@ -48,6 +48,7 @@ src/Clients.jsx             game client download links off the gateway's clients
 src/Assets.jsx              asset package install / uninstall
 src/Patches.jsx             patch install / uninstall, download links, markdown descriptions
 src/Players.jsx             players of GL and JP (one card each, their devices under them, marked by version), unlink, device switch, reset secret (running version only)
+src/components/Page.jsx     the top of every page (title, Refresh) and its General Info list
 src/components/             layout, header, sidebar, live console log, Markdown (marked + DOMPurify)
 ```
 

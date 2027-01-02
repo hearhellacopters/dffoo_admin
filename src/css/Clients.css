@@ -1,6 +1,5 @@
 .clients-list {
     margin: 10px 0px;
-    max-width: 40rem;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -24,15 +23,4 @@
     margin-right: 6px;
     vertical-align: -2px;
     background-color: currentColor;
-}
-
-.clients-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.clients-btn {
-    font-size: 0.8rem;
-    min-width: 5rem;
 }

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { request } from "./services/socket.js";
 import Markdown from "./components/Markdown.jsx";
+import { PageHeader, GeneralInfo } from "./components/Page.jsx";
 import "./css/Cards.css";
 import "./css/Clients.css";
 
@@ -19,18 +20,37 @@ function sizeText(size) {
 };
 
 /**
- * A build's notes as the markdown the cards show. The list carries them as plain text, a label line ending in a
- * colon over its "- " lines ("Quality of Life:"); the label becomes a heading, as a version is in a patch's notes.
+ * Lines of notes as markdown, a label line ("Update 9 - 2026-12-29:") as a heading of the given depth
+ *
+ * @param {string[]} lines
+ * @param {string} mark
+ * @returns {string}
+ */
+function headings(lines, mark) {
+    return lines.map(line => /^[^\s\-*#>].*:$/.test(line) ? `${mark} ${line.slice(0, -1)}` : line).join("\n");
+};
+
+/**
+ * A build's notes as the markdown the cards show, laid out as a patch's changelog. The list carries them as plain
+ * text, one block an update, newest first: a label line ending in a colon ("Update 10 - 2026-12-31:") over its "- "
+ * lines. The newest update shows under its heading and the older ones fold away under "Change history". Text with
+ * other labels shows whole, each label a heading.
  *
  * @param {string} desc
  * @returns {string}
  */
 function notesMarkdown(desc) {
-    return desc.trim().split(/\r?\n/).map(line => {
-        const text = line.trim();
+    const update = /^Update \d+ - .*:$/;
 
-        return /^[^\s\-*#>].*:$/.test(text) ? `#### ${text.slice(0, -1)}` : line;
-    }).join("\n");
+    const lines = desc.trim().split(/\r?\n/).map(line => line.trim());
+
+    const second = lines.findIndex((line, i) => i > 0 && update.test(line));
+
+    if (!update.test(lines[0]) || second < 0) {
+        return headings(lines, update.test(lines[0]) ? "###" : "####");
+    }
+
+    return `${headings(lines.slice(0, second), "###")}\n<details>\n<summary>Change history</summary>\n\n${headings(lines.slice(second), "####")}\n\n</details>`;
 };
 
 /**
@@ -140,29 +160,13 @@ export default function Clients({ connected }){
 
     return (
         <div className='main-holder'>
-            <h3>
-                Clients
-                <div className='sub-header'>
-                    Game client downloads.
-                </div>
-            </h3>
-            <div>General Info:</div>
-            <hr/>
-            <div style={{fontSize: "0.8rem"}}>
-                <ul style={{paddingInlineStart:"1.5rem", marginBlockEnd: "0rem"}}>
-                    <li>The game clients required for this server.</li>
-                    <li>The links open in your browser: the server downloads nothing. Every mirror of a build is the same file.</li>
-                    <li>A GL client plays on a GL server, a JP client on a JP server.</li>
-                    <li>Android builds install as an APK. iOS builds are an IPA, which has to be sideloaded.</li>
-                </ul>
-            </div>
-            <div style={{marginTop: "10px"}} className="clients-header">
-                Clients:
-                <div className={`general-btn${loading || !connected ? "-inactive" : ""} clients-btn`} onClick={() => !loading && connected && loadClients()}>
-                    {loading ? "Refreshing..." : "Refresh"}
-                </div>
-            </div>
-            <hr/>
+            <PageHeader title="Clients" sub="Game client downloads." onRefresh={loadClients} refreshing={loading} connected={connected} />
+            <GeneralInfo>
+                <li>The game clients required for this server.</li>
+                <li>The links open in your browser: the server downloads nothing. Every mirror of a build is the same file.</li>
+                <li>A GL client plays on a GL server, a JP client on a JP server.</li>
+                <li>Android builds install as an APK. iOS builds are an IPA, which has to be sideloaded.</li>
+            </GeneralInfo>
             {error == undefined ? "" :
                 <div style={{fontSize: ".8rem"}} className="color-red">{error}</div>
             }

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { request, subscribeJobState, trackJob } from "./services/socket.js";
 import Markdown from "./components/Markdown.jsx";
+import { PageHeader, GeneralInfo } from "./components/Page.jsx";
 import "./css/Cards.css";
 import "./css/Clients.css";
 import "./css/Patches.css";
@@ -405,36 +406,20 @@ export default function Server({ connected }){
 
     return (
         <div className='main-holder'>
-            <h3>
-                Server
-                <div className='sub-header'>
-                    Server version and updates.
-                </div>
-            </h3>
-            <div>General Info:</div>
-            <hr/>
-            <div style={{fontSize: "0.8rem"}}>
-                <ul style={{paddingInlineStart:"1.5rem", marginBlockEnd: "0rem"}}>
-                    <li>A new server version is checked against the list's hash and signature and every file's hash, then kept ready until you restart to update.</li>
-                    <li>Updating replaces only the server's own files that changed. Your settings (.env), saves (db), assets, patches and logs are never touched.</li>
-                    <li>A new version may fix saved data on its first start. db is copied to db/upgrade_backups before that.</li>
-                    <li>If the new server does not start, the old one is put back. The replaced files stay in update/rollback.</li>
-                    <li>Without an internet connection the server runs as usual; only checking for and downloading an update needs one.</li>
-                    <li>There is an option to keep the downloaded zip files or <span className="color-yellow">delete after</span> install (if you wish to back them up).</li>
-                </ul>
-            </div>
-            <div style={{marginTop: "10px"}} className="clients-header">
-                This server:
-                <div className={`general-btn${loading || !connected ? "-inactive" : ""} clients-btn`} onClick={() => !loading && connected && load()}>
-                    {loading ? "Refreshing..." : "Refresh"}
-                </div>
-            </div>
-            <hr/>
+            <PageHeader title="Server" sub="Server version and updates." onRefresh={load} refreshing={loading} connected={connected} />
+            <GeneralInfo>
+                <li>A new server version is checked against the list's hash and signature and every file's hash, then kept ready until you restart to update.</li>
+                <li>Updating replaces only the server's own files that changed. Your settings (.env), saves (db), assets, patches and logs are never touched.</li>
+                <li>A new version may fix saved data on its first start. db is copied to db/upgrade_backups before that.</li>
+                <li>If the new server does not start, the old one is put back. The replaced files stay in update/rollback.</li>
+                <li>Without an internet connection the server runs as usual; only checking for and downloading an update needs one.</li>
+                <li>There is an option to keep the downloaded zip files or <span className="color-yellow">delete after</span> install (if you wish to back them up).</li>
+            </GeneralInfo>
             {error == undefined ? "" :
                 <div style={{fontSize: ".8rem"}} className="color-red">{error}</div>
             }
             {running == undefined ? "" :
-                <div className="server-info">
+                <div className="card server-info">
                     <div><span className="server-version">{`v${running.version}`}</span>{`  ${targetName(running.target)}`}</div>
                     <div className="sub-header">
                         {[

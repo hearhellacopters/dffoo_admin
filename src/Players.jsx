@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { request } from "./services/socket.js";
+import { PageHeader, GeneralInfo, Pagination } from "./components/Page.jsx";
 import "./css/Players.css";
 
 const PAGE_SIZE = 12;
@@ -345,39 +346,23 @@ export default function Players({ connected, setNeedsRestart }){
     );
 
     const pagination = (
-        <div className="players-pagination">
-            <div className={`general-btn${page <= 1 ? "-inactive" : ""} players-btn`} onClick={() => page > 1 && setPage(page - 1)}>
-                ◀ Prev
-            </div>
-            <span className="players-page-info">
-                {`Page ${page} of ${totalPages}`}
-                <span className="sub-header">{accounts == undefined ? "" : ` (${accounts.length} player${accounts.length == 1 ? "" : "s"})`}</span>
-            </span>
-            <div className={`general-btn${page >= totalPages ? "-inactive" : ""} players-btn`} onClick={() => page < totalPages && setPage(page + 1)}>
-                Next ▶
-            </div>
-        </div>
+        <Pagination
+            page={page}
+            totalPages={totalPages}
+            count={accounts == undefined ? "" : `${accounts.length} player${accounts.length == 1 ? "" : "s"}`}
+            onPage={setPage}
+        />
     );
 
     return (
         <div className='main-holder'>
-            <h3>
-                Players
-                <div className='sub-header'>
-                    Player Account Management.
-                </div>
-            </h3>
-
-            <div>Search Accounts:</div>
-            <hr/>
-            <div style={{fontSize: "0.8rem"}}>
-                <ul style={{paddingInlineStart:"1.5rem", marginBlockEnd: "0rem"}}>
-                    <li>One card per player, every device (game install) bound to it listed under it. A player whose devices were all moved to other players is listed with none.</li>
-                    <li>{`GL and JP players are both listed, each marked with its version. Only the running version's players (${serverVersion || "this server's"}) can be unlinked, switched or deleted here.`}</li>
-                    <li>A search is an exact match on one of uuid / player_id / ip_address, and answers the whole player.</li>
-                    <li>The dummy test account is never listed.</li>
-                </ul>
-            </div>
+            <PageHeader title="Players" sub="Player account management." />
+            <GeneralInfo>
+                <li>One card per player, every device (game install) bound to it listed under it. A player whose devices were all moved to other players is listed with none.</li>
+                <li>{`GL and JP players are both listed, each marked with its version. Only the running version's players (${serverVersion || "this server's"}) can be unlinked, switched or deleted here.`}</li>
+                <li>A search is an exact match on one of uuid / player_id / ip_address, and answers the whole player.</li>
+                <li>The dummy test account is never listed.</li>
+            </GeneralInfo>
             <form onSubmit={handleSearch} className="players-search">
                 <select
                     name="searchType"
@@ -413,13 +398,11 @@ export default function Players({ connected, setNeedsRestart }){
                 </>
             }
 
-            <div style={{marginTop: "10px"}}>Password Reset:</div>
-            <hr/>
-            <div style={{fontSize: "0.8rem"}}>
-                <ul style={{paddingInlineStart:"1.5rem", marginBlockEnd: "0rem"}}>
+            <div className="players-section">
+                <GeneralInfo title="Password Reset:">
                     <li>Looks up the password reset secret for a user account by username.</li>
                     <li>Usernames and passwords are one-way hashed, they can not be recovered, only reset.</li>
-                </ul>
+                </GeneralInfo>
             </div>
             <form onSubmit={getSecret} className="players-search">
                 <input

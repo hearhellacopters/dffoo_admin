@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Link } from 'react-router-dom';
 import { request } from "./services/socket.js";
 import GettingStarted from "./components/GettingStarted.jsx";
+import { PageHeader } from "./components/Page.jsx";
+import './css/Cards.css';
 import './css/Home.css';
 
 /**
@@ -151,66 +153,54 @@ export default function Home({ connected, setNeedsRestart }) {
         }
     },[patchData, serverDB]);
 
+    /**
+     * What there is to know or do, one line each: an update, no internet, game files or patches to install
+     *
+     * @type {{text: string, to?: string, link?: string, important?: boolean}[]}
+     */
+    const notices = [];
+
+    if (hasUpdate) {
+        notices.push({ text: `Server update v${updateData.version} is out.`, to: "/server", link: "See what changed and update here.", important: true });
+    }
+
+    if (patchOffline || (updateData != undefined && updateData.offline)) {
+        notices.push({ text: "Offline: server and patch updates could not be checked. The server runs without an internet connection; only installing assets or patches needs one.", important: true });
+    }
+
+    if (serverDB != undefined && currentConsts != undefined) {
+        const packages = serverDB.assets[currentConsts.VER];
+
+        const missing = ["Android", "iOS"].filter((os) => packages[os] == undefined);
+        // both missing: the Getting started list says so
+        if (missing.length == 1) {
+            notices.push({ text: `${missing[0]} assets are available for the selected region.`, to: "/assets", link: "Install them here." });
+        }
+    }
+
+    if (serverDB != undefined && patchData != undefined && (patchUpdate || patchNew)) {
+        notices.push({
+            text: patchUpdate && patchNew ? "New patches and updates are available." : patchUpdate ? "Patch updates are available." : "New patches are available.",
+            to: "/patches",
+            link: "Install them here."
+        });
+    }
+
     return (
         <div className='main-holder'>
-            <h3>
-                Home
-                <div className='sub-header'>
-                    Current Configuration.
-                </div>
-            </h3>
+            <PageHeader title="Home" sub="Current configuration." />
             <GettingStarted connected={connected} serverUrl={currentConsts == undefined ? undefined : currentConsts.SERVER_URL} />
             {currentConsts == undefined ? "" : 
                 <div>
-                    {hasUpdate == false ? "" :
-                        <div style={{margin: "10px 5px"}}>
-                            <div className="color-yellow">{`⚠️ Server Software Update v${updateData.version}!`}</div>
-                            <div style={{fontSize: ".8rem"}}>&nbsp;- <Link className="hyperlink clicky" to="server">See what changed and update here.</Link></div>
-                            <hr/>
-                        </div>
-                    }
-                    {!(patchOffline || (updateData != undefined && updateData.offline)) ? "" :
-                        <div style={{fontSize: ".8rem"}} className="color-yellow">
-                            ⚠️ Offline: server and patch updates could not be checked. The server runs without an internet connection; only installing assets or patches needs one.
-                        </div>
-                    }
-                    {serverDB == undefined ? "" :
-                        <div style={{fontSize: ".8rem"}}>
-                            {
-                                // neither installed: the Getting started list says so
-                                serverDB.assets[currentConsts.VER].Android == undefined && serverDB.assets[currentConsts.VER].iOS == undefined 
-                                ?
-                                ""
-                                : 
-                                serverDB.assets[currentConsts.VER].Android == undefined
-                                ?
-                                <div>
-                                    ⚠️ Android assets available for selected region.<br/>&nbsp;- <Link className="hyperlink clicky" to="/assets">Install it here.</Link>
+                    {notices.length == 0 ? "" :
+                        <div className="card home-notices">
+                            {notices.map((notice) => (
+                                <div key={notice.text}>
+                                    <span className={notice.important ? "color-yellow" : ""}>{`⚠️ ${notice.text} `}</span>
+                                    {notice.to == undefined ? "" : <Link className="hyperlink clicky" to={notice.to}>{notice.link}</Link>}
                                 </div>
-                                :
-                                serverDB.assets[currentConsts.VER].iOS == undefined
-                                ?
-                                <div>
-                                    ⚠️ iOS assets available for selected region.<br/>&nbsp;- <Link className="hyperlink clicky" to="/assets">Install it here.</Link>
-                                </div>
-                                : ""
-                            }
-                        </div> 
-                    }
-                    {(serverDB == undefined || patchData == undefined) ? "" :
-                        patchUpdate == true && patchNew == false ?
-                            <div style={{fontSize: ".8rem"}}>
-                                ⚠️ Patch updates are available.<br/>&nbsp;- <Link className="hyperlink clicky" to="patches">Install them here.</Link>
-                            </div>
-                        : patchUpdate == false && patchNew == true ?
-                            <div style={{fontSize: ".8rem"}}>
-                                ⚠️ New patchs are available.<br/>&nbsp;- <Link className="hyperlink clicky" to="patches">Install them here.</Link>
-                            </div>
-                        : patchUpdate == true && patchNew == true ?
-                            <div style={{fontSize: ".8rem"}}>
-                                ⚠️ New patchs and updates are available.<br/>&nbsp;- <Link className="hyperlink clicky" to="patches">Install them here.</Link>
-                            </div>
-                        : ""                        
+                            ))}
+                        </div>
                     }
                     <table className="home-table">
                         <thead>

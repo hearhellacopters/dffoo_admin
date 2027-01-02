@@ -1,6 +1,5 @@
 .players-list {
     margin: 10px 0px;
-    max-width: 70rem;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
     gap: 8px;
@@ -85,17 +84,6 @@
     flex-wrap: wrap;
 }
 
-.players-pagination {
-    margin: 0px 5px;
-    display: flex;
-    align-items: center;
-}
-
-.players-page-info {
-    margin: 0px 10px;
-    font-size: 0.9rem;
-}
-
 .players-modal-overlay {
     position: fixed;
     top: 0;
@@ -121,6 +109,10 @@
     display: flex;
     justify-content: space-between;
     margin-top: 10px;
+}
+
+.players-section {
+    margin-top: 20px;
 }
 
 .players-other-note {

@@ -372,7 +372,7 @@ export function subscribeJobState(handler) {
  * @param {number} jobId Job reference from the reply
  * @param {JobType} type Which job it is
  * @param {string} status First status line from the reply
- * @param {string} [name] The patch it works on
+ * @param {string} [name] The patch or asset package it works on
  */
 export function trackJob(jobId, type, status, name) {
     const same = jobState.jobId === jobId;

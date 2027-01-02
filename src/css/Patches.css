@@ -1,6 +1,5 @@
 .patches-list {
     margin: 10px 0px;
-    max-width: 40rem;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -10,8 +9,6 @@
 /* a job with no card in the list, as wide as the cards under it */
 .patches-other-job {
     margin-top: 10px;
-    max-width: 40rem;
-    box-sizing: border-box;
 }
 
 .patches-card-info {
@@ -50,17 +47,6 @@
     margin: 10px 5px;
     display: flex;
     align-items: center;
-    font-size: 0.9rem;
-}
-
-.patches-pagination {
-    margin: 0px 5px;
-    display: flex;
-    align-items: center;
-}
-
-.patches-page-info {
-    margin: 0px 10px;
     font-size: 0.9rem;
 }
 

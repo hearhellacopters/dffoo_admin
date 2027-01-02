@@ -1,7 +1,11 @@
+/* every page is one column of the same width, so what is in it (cards, lists, rules) lines up from page to page */
 .main-holder{
     margin: 0;
     padding: 1rem;
     overflow: auto;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 48rem;
 }
 
 .sub-header{

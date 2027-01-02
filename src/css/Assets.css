@@ -1,53 +1,26 @@
-.assets-table{
-    margin: 10px;
-    border: 2px solid #efefef;
-    border-spacing: 0;
-    width: 21rem;
+/* the asset packages, two to a row: GL above, JP below */
+.assets-list {
+    margin: 10px 0px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    align-items: start;
+    gap: 8px;
+    font-size: 0.9rem;
 }
 
-.assets-table-header{
-    background-color: #2a2a2a;
+/* a long file path in a job's status stays inside the card */
+.assets-job-status {
+    overflow-wrap: anywhere;
 }
 
-.assets-table-subheader{
-    background-color: #2a2a2a;
+.assets-name {
     display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-content: center;
-    justify-content: space-evenly;
     align-items: center;
+    gap: 8px;
 }
 
-.assets-th{
-    padding: 10px;
-    text-align: center;
-}
-
-.assets-border-bottom{
-    border-bottom: 2px solid #efefef;
-}
-
-.assets-border-top{
-    border-top: 2px solid #efefef;
-}
-
-.assets-border-left{
-    border-left: 1px solid #efefef;
-}
-
-.assets-border-right{
-    border-right: 1px solid #efefef;
-}
-
-.assets-subborder-bottom{
-    border-bottom: 2px solid #595959;
-}
-
-.assets-subborder-left{
-    border-left: 1px solid #595959;
-}
-
-.assets-subborder-right{
-    border-right: 1px solid #595959;
+.assets-name .clients-os {
+    height: 20px;
+    width: 20px;
+    margin: 0;
 }

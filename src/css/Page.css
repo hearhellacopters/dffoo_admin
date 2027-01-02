@@ -1,0 +1,50 @@
+/* What every page shares: one column of one width (.main-holder, App.css), the header with its Refresh button and the
+   General Info list. */
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.page-refresh {
+    flex: none;
+    font-size: 0.8rem;
+    min-width: 6rem;
+}
+
+.page-info {
+    margin-bottom: 14px;
+}
+
+.page-info ul {
+    font-size: 0.8rem;
+    line-height: 1.45;
+    margin: 0;
+    padding-inline-start: 1.5rem;
+}
+
+.page-info ul ul {
+    font-size: inherit;
+    padding-inline-start: 1rem;
+}
+
+/* Prev and Next share the row's width, the page number between them */
+.page-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 10px 0px;
+}
+
+.page-nav .general-btn,
+.page-nav .general-btn-inactive {
+    flex: 1 1 0;
+    margin: 0;
+}
+
+.page-nav-info {
+    flex: none;
+    font-size: 0.9rem;
+    text-align: center;
+}

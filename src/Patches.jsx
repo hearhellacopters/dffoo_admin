@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { subscribeJobState, trackJob, request } from "./services/socket.js";
 import Markdown from "./components/Markdown.jsx";
+import { PageHeader, GeneralInfo, Pagination } from "./components/Page.jsx";
 import "./css/Cards.css";
 import "./css/Clients.css";
 import "./css/Patches.css";
@@ -582,18 +583,12 @@ export default function Patches({ connected, setNeedsRestart }) {
     );
 
     const pagination = (
-        <div className="patches-pagination">
-            <div className={`general-btn${safePage <= 1 ? "-inactive" : ""} patches-btn`} onClick={() => safePage > 1 && setPage(safePage - 1)}>
-                ◀ Prev
-            </div>
-            <span className="patches-page-info">
-                {`Page ${safePage} of ${totalPages}`}
-                <span className="sub-header">{patchData == undefined ? "" : ` (${patchData.length} patch${patchData.length == 1 ? "" : "es"})`}</span>
-            </span>
-            <div className={`general-btn${safePage >= totalPages ? "-inactive" : ""} patches-btn`} onClick={() => safePage < totalPages && setPage(safePage + 1)}>
-                Next ▶
-            </div>
-        </div>
+        <Pagination
+            page={safePage}
+            totalPages={totalPages}
+            count={patchData == undefined ? "" : `${patchData.length} patch${patchData.length == 1 ? "" : "es"}`}
+            onPage={setPage}
+        />
     );
 
     /**
@@ -628,36 +623,20 @@ export default function Patches({ connected, setNeedsRestart }) {
 
     return (
         <div className='main-holder'>
-            <h3>
-                Patches
-                <div className='sub-header'>
-                    Patches Management.
-                </div>
-            </h3>
-            <div>General Info:</div>
-            <hr/>
-            <div style={{fontSize: "0.8rem"}}>
-                <ul style={{paddingInlineStart:"1.5rem", marginBlockEnd: "0rem"}}>
-                    <li><span style={{color: "#ff5656"}}>The default patch for the game region is required to play.</span></li>
-                    <li>Patches can only be installed when all requirements are met:
-                        <ul style={{paddingInlineStart:"1rem"}}>
-                            <li>The server software version must meet the patch&apos;s minimum version.</li>
-                            <li>An asset package for the patch&apos;s region must be installed.</li>
-                            <li>All required patches must be installed first.</li>
-                            <li>No conflicting patch can be installed.</li>
-                        </ul>
-                    </li>
-                    <li>Blocked actions show a 🚫 icon, hover over them to see the reason.</li>
-                    <li>There is an option to keep the downloaded zip files or <span className="color-yellow">delete after</span> install (if you wish to back them up).</li>
-                </ul>
-            </div>
-            <div style={{marginTop: "10px"}} className="clients-header">
-                Patches:
-                <div className={`general-btn${refreshing || !connected ? "-inactive" : ""} clients-btn`} onClick={refresh}>
-                    {refreshing ? "Refreshing..." : "Refresh"}
-                </div>
-            </div>
-            <hr/>
+            <PageHeader title="Patches" sub="Patch management." onRefresh={refresh} refreshing={refreshing} connected={connected} />
+            <GeneralInfo>
+                <li><span style={{color: "#ff5656"}}>The default patch for the game region is required to play.</span></li>
+                <li>Patches can only be installed when all requirements are met:
+                    <ul style={{paddingInlineStart:"1rem"}}>
+                        <li>The server software version must meet the patch&apos;s minimum version.</li>
+                        <li>An asset package for the patch&apos;s region must be installed.</li>
+                        <li>All required patches must be installed first.</li>
+                        <li>No conflicting patch can be installed.</li>
+                    </ul>
+                </li>
+                <li>Blocked actions show a 🚫 icon, hover over them to see the reason.</li>
+                <li>There is an option to keep the downloaded zip files or <span className="color-yellow">delete after</span> install (if you wish to back them up).</li>
+            </GeneralInfo>
             {otherJob}
             {patchError == undefined ? "" :
                 <div style={{fontSize: ".8rem"}} className="color-yellow">

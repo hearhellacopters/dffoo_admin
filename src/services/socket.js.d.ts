@@ -95,7 +95,7 @@ export interface JobState {
      */
     type: JobType | null;
     /**
-     * The patch a patch job works on, `null` for any other job
+     * The patch a patch job works on, or the package of an asset job ("GL_Android"); `null` for any other job
      */
     name: string | null;
     /**
@@ -640,7 +640,7 @@ export interface RequestMap {
                  */
                 type: JobType | null,
                 /**
-                 * The patch a patch job works on, `null` for any other job
+                 * The patch a patch job works on, or the package of an asset job ("GL_Android"); `null` for any other job
                  */
                 name: string | null,
                 /**

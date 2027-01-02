@@ -1,13 +1,24 @@
+/* as wide as the cards above it, with their border */
 .home-table {
-    margin: 10px;
-    border: 2px solid #efefef;
+    margin: 10px 0px;
+    border: 1px solid #3a3a3a;
+    background-color: #202020;
     border-spacing: 0;
     table-layout: fixed;
-    width: 21rem;
+    width: 100%;
+}
+
+.home-notices {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 10px 0px;
+    font-size: 0.8rem;
+    line-height: 1.45;
 }
 
 .home-border-bottom{
-    border-bottom: 2px solid #efefef;
+    border-bottom: 1px solid #3a3a3a;
 }
 
 .home-table-header{
@@ -22,32 +33,24 @@
    background-color: #4d2424;
 }
 
-.home-patches-bg{
-    background-color: #244d47;
-}
-
-.home-accounts-bg{
-    background-color: #454d24;
-}
-
 .home-border-top{
-    border-top: 2px solid #efefef;
+    border-top: 1px solid #3a3a3a;
 }
 
 .home-border-left{
-    border-left: 1px solid #efefef;
+    border-left: 1px solid #3a3a3a;
 }
 
 .home-border-right{
-    border-right: 1px solid #efefef;
+    border-right: 1px solid #3a3a3a;
 }
 
 .home-subborder-left{
-    border-left: 1px solid #595959;
+    border-left: 1px solid #3a3a3a;
 }
 
 .home-subborder-right{
-    border-right: 1px solid #595959;
+    border-right: 1px solid #3a3a3a;
 }
 
 .home-th {

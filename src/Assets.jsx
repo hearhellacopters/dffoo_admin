@@ -1,11 +1,25 @@
 import { useState, useRef, useEffect } from "react";
 import { subscribeJobState, trackJob, request } from "./services/socket.js";
-import './css/Assets.css';
+import { PageHeader, GeneralInfo } from "./components/Page.jsx";
+import "./css/Cards.css";
+import "./css/Clients.css";
+import "./css/Patches.css";
+import "./css/Assets.css";
 
 /**
  * The job types this page follows
  */
 const ASSET_JOBS = ["installAsset", "uninstallAsset"];
+
+/**
+ * The asset packages there are, one card each
+ */
+const PACKAGES = [
+    { version: "GL", os: "Android" },
+    { version: "GL", os: "iOS" },
+    { version: "JP", os: "Android" },
+    { version: "JP", os: "iOS" }
+];
 
 /**
  * An asset job, or one of unknown kind (started by another tab), is shown on this page
@@ -27,6 +41,10 @@ function jobLabel(type) {
             return "Asset package install";
         case "uninstallAsset":
             return "Asset package uninstall";
+        case "installPatch":
+            return "Patch install";
+        case "uninstallPatch":
+            return "Patch uninstall";
         case "downloadServerUpdate":
             return "The server update download";
         default:
@@ -35,59 +53,79 @@ function jobLabel(type) {
 };
 
 /**
- * Assets page
+ * The download folders by package ("GL_Android"), out of the server's list: a line naming a package, then its links.
+ *
+ * @param {{string: boolean, link: boolean, text: string}[]} lines
+ * @returns {{[name: string]: {title: string, url: string}[]}}
+ */
+function packageLinks(lines) {
+    const found = {};
+
+    let name = "";
+
+    for (const line of lines) {
+        if (!line.link) {
+            const match = /^(GL|JP) (Android|iOS) /.exec(line.text);
+
+            name = match ? `${match[1]}_${match[2]}` : "";
+        } else if (name != "") {
+            found[name] = found[name] || [];
+
+            found[name].push({ title: line.text.includes("mega.nz") ? "Mega" : "Google Drive", url: line.text });
+        }
+    }
+
+    return found;
+};
+
+/**
+ * Assets page: a card for each asset package, which installs or uninstalls it and shows its job while it runs.
  *
  * @param {{connected: boolean, setNeedsRestart: (value: SetStateAction<boolean>) => void}} param0
  */
-export default function Assets({connected, setNeedsRestart}){
+export default function Assets({ connected, setNeedsRestart }) {
     /**
      * @type {[import('./services/socket.js').RequestMap["getServerDB"]["response"]["payload"], (any)=> void]}
      */
-    const [serverDB       , setServerDB        ] = useState();
+    const [serverDB     , setServerDB     ] = useState();
     /**
-     * @type {[{ string: boolean, link: boolean, text: string}[], (any)=> void]}
+     * The download folders by package, read the first time they are asked for
+     *
+     * @type {[{[name: string]: {title: string, url: string}[]} | undefined, (any)=> void]}
      */
-    const [packageInfo    , setPackageInfo     ] = useState();
+    const [links        , setLinks        ] = useState();
     /**
      * Set when the download links could not be read (offline, or the gateway blocked)
      */
-    const [packageOffline , setPackageOffline  ] = useState(false);
-
-    const [selectedPackage, setSelectedPackage ] = useState();
+    const [linksOffline , setLinksOffline ] = useState(false);
     /**
-     * @type {["installAsset" | "uninstallAsset", (any)=> void]}
+     * The package whose download links are shown
+     *
+     * @type {[string | undefined, (any)=> void]}
      */
-    const [runType        , setRunType         ] = useState();
+    const [openLinks    , setOpenLinks    ] = useState();
     /**
      * @type {[boolean, (any)=> void]}
      */
-    const [deleteAfter    , setDeleteAfter     ] = useState(false);
+    const [deleteAfter  , setDeleteAfter  ] = useState(false);
     /**
      * The server's job slot, see `subscribeJobState`
      *
      * @type {[import('./services/socket.js').JobState, (any)=> void]}
      */
-    const [job            , setJob             ] = useState({ running: false, jobId: null, type: null, task: "", status: "", progress: 0, success: undefined });
-
-    const [finishedRunning, setFinishedRunning ] = useState(true);
-
-    const [progress       , setProgress        ] = useState(0);
-
-    const [status         , setStatus          ] = useState("Awaiting status.");
-
-    const [task           , setTask            ] = useState("Awaiting task.");
+    const [job          , setJob          ] = useState({ running: false, jobId: null, type: null, name: null, task: "", status: "", progress: 0, success: undefined });
     /**
-     * The jobId of a job this tab did not start but shows (a reload mid install, or another tab's job)
+     * The asset job being followed
      *
-     * @type {[number | undefined, (any)=> void]}
+     * @type {[{name: string?, type: string?, progress: number, status: string, task: string} | undefined, (any)=> void]}
      */
-    const [foreignJob     , setForeignJob      ] = useState();
+    const [activeJob    , setActiveJob    ] = useState();
     /**
-     * Packages of the jobs this tab started, by jobId
+     * How the last one ended
      *
-     * @type {import('react').MutableRefObject<Map<number, string>>}
+     * @type {[{name: string?, status: string, success: boolean} | undefined, (any)=> void]}
      */
-    const ownJobs = useRef(new Map());
+    const [lastJob      , setLastJob      ] = useState();
     /**
      * The jobId last seen running, to notice its completion
      *
@@ -95,25 +133,13 @@ export default function Assets({connected, setNeedsRestart}){
      */
     const followedJob = useRef(null);
 
-    useEffect(()=>{
-        (async () => {
-            if (connected && serverDB == undefined) {
-                try {
-                    const res = await request("getServerDB");
-
-                    if (res.type == "getServerDB") {
-                        setServerDB(res.payload);
-                    } else {
-                        console.error(res.payload.message);
-                    }
-                } catch (error) {
-                    console.error(error);
-                }
-            }
-        })();
+    useEffect(() => {
+        if (connected && serverDB == undefined) {
+            getServerDB();
+        }
     // runs when the connection comes up, the guard makes any other run a no-op
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    },[connected]);
+    }, [connected]);
 
     useEffect(() => subscribeJobState(setJob), []);
 
@@ -125,17 +151,13 @@ export default function Assets({connected, setNeedsRestart}){
 
             followedJob.current = job.jobId;
 
-            if (!ownJobs.current.has(job.jobId)) {
-                setForeignJob(job.jobId);
-            }
-
-            setFinishedRunning(false);
-
-            setProgress(job.progress);
-
-            setStatus(job.status || "Awaiting status.");
-
-            setTask(job.task || "Awaiting task.");
+            setActiveJob({
+                name: job.name,
+                type: job.type,
+                progress: job.progress,
+                status: job.status,
+                task: job.task || "Starting..."
+            });
 
             return;
         }
@@ -146,78 +168,18 @@ export default function Assets({connected, setNeedsRestart}){
         // the followed job just completed
         followedJob.current = null;
 
-        setProgress(job.success ? 100 : 0);
+        setLastJob({ name: job.name, status: job.status, success: !!job.success });
 
-        setStatus(job.status);
-
-        setTask(job.task);
+        setActiveJob();
 
         if (job.success) {
             setNeedsRestart(true);
-        } else {
-            setFinishedRunning(true);
         }
 
         getServerDB();
     }, [job, setNeedsRestart]);
 
-    async function getPackageInfo() {
-        if(packageInfo == undefined){
-            const res = await request("displayURLs");
-
-            if (res.type == "error") {
-                console.error(res.payload.message);
-            } else {
-                if(res.payload.success){
-                    setPackageInfo(res.payload.data);
-
-                    setPackageOffline(false);
-                } else {
-                    setPackageOffline(true);
-                }
-            }
-        } else {
-            setPackageInfo();
-        }
-    };
-
-    function prepUninstall(e){
-        if (job.running) {
-            return;
-        }
-
-        setForeignJob();
-
-        setFinishedRunning(true);
-
-        setStatus("Awaiting status.");
-
-        setTask("Awaiting task.");
-
-        setRunType("uninstallAsset");
-
-        setSelectedPackage(e.target.dataset.value);
-    };
-
-    function prepInstall(e){
-        if (job.running) {
-            return;
-        }
-
-        setForeignJob();
-
-        setFinishedRunning(true);
-
-        setStatus("Awaiting status.");
-
-        setTask("Awaiting task.");
-
-        setRunType("installAsset");
-
-        setSelectedPackage(e.target.dataset.value);
-    };
-
-    async function getServerDB(){
+    async function getServerDB() {
         try {
             const res = await request("getServerDB");
 
@@ -231,227 +193,211 @@ export default function Assets({connected, setNeedsRestart}){
         }
     };
 
-    async function startProcess() {
-        if(job.running || !finishedRunning || selectedPackage == undefined){
+    /**
+     * Shows or hides a package's download links.
+     *
+     * @param {string} name
+     */
+    async function toggleLinks(name) {
+        if (openLinks == name) {
+            setOpenLinks();
+
             return;
         }
 
+        setOpenLinks(name);
+
+        if (links != undefined) {
+            return;
+        }
+
+        setLinksOffline(false);
+
         try {
-            const version = selectedPackage.split("_")[0];
+            const res = await request("displayURLs");
 
-            const os = selectedPackage.split("_")[1];
+            if (res.type != "error" && res.payload.success) {
+                setLinks(packageLinks(res.payload.data));
+            } else {
+                setLinksOffline(true);
+            }
+        } catch (error) {
+            console.error(error);
 
-            const message = runType == "installAsset" ? `Are you sure you want to install the ${version} ${os} asset package?` : `Are you sure you want to uninstall the ${version} ${os} asset package?`;
+            setLinksOffline(true);
+        }
+    };
 
-            const run = confirm(message);
+    /**
+     * @param {{version: string, os: string}} pack
+     * @param {"installAsset" | "uninstallAsset"} type
+     */
+    async function startJob(pack, type) {
+        if (job.running || activeJob != undefined) {
+            return;
+        }
 
-            if(!run){
+        const name = `${pack.version}_${pack.os}`;
+
+        try {
+            if (!confirm(`Are you sure you want to ${type == "installAsset" ? "install" : "uninstall"} the ${pack.version} ${pack.os} asset package?`)) {
                 return;
             }
 
-            const res = await request(runType,
-                {
-                    version: version,
-                    os: os,
-                    deleteAfter: deleteAfter
-                }
-            );
+            setLastJob();
+
+            const res = await request(type, { version: pack.version, os: pack.os, deleteAfter: deleteAfter });
 
             if (res.type == "error") {
                 console.error(res.payload.message);
 
-                setStatus(res.payload.message);
+                setLastJob({ name: name, status: res.payload.message, success: false });
 
                 return;
             }
 
-            ownJobs.current.set(res.payload.jobId, selectedPackage);
+            setActiveJob({ name: name, type: type, progress: 0, status: res.payload.status, task: "Starting..." });
 
-            setStatus(res.payload.status);
-
-            setFinishedRunning(false);
-
-            trackJob(res.payload.jobId, runType, res.payload.status);
+            trackJob(res.payload.jobId, type, res.payload.status, name);
         } catch (error) {
             console.error(error);
         }
-    }
+    };
 
     /**
-     * The package the shown job belongs to, when this tab started it
+     * The progress block of a running job
+     *
+     * @param {{progress: number, status: string, task: string}} shown
      */
-    const jobPackage = job.jobId == null ? undefined : ownJobs.current.get(job.jobId);
+    function jobBlock(shown) {
+        return (
+            <div className="patches-job">
+                <div>{shown.task}</div>
+                <progress style={{width:"100%"}} value={shown.progress} max={100}>{`${shown.progress}%`}</progress>
+                <div className="sub-header assets-job-status">{shown.status}</div>
+            </div>
+        );
+    };
+
     /**
-     * A job this tab did not start is shown without its package, until a new package is picked
+     * @param {string} name
      */
-    const resumed = foreignJob != undefined && foreignJob === job.jobId && jobPackage == undefined;
+    function linksBlock(name) {
+        if (linksOffline) {
+            return (
+                <div className="color-yellow">
+                    ⚠️ The download links could not be reached. They need an internet connection, as installing an asset package does; anything already installed works without one.
+                </div>
+            );
+        }
 
-    const otherJobRunning = job.running && !isAssetJob(job.type);
+        if (links == undefined) {
+            return <div className="sub-header">Reading the links...</div>;
+        }
 
-    const shownPackage = resumed ? undefined : (jobPackage || selectedPackage);
+        return (
+            <>
+                <div className="sub-header">
+                    Save every part into the server&apos;s <span className="color-yellow">/assets</span> folder, then Install: the parts found there are not downloaded again.
+                </div>
+                <div className="patches-link-row">
+                    {(links[name] || []).length == 0 ?
+                        <span className="sub-header">no link</span>
+                        :
+                        links[name].map(link => (
+                            <a key={link.url} className="clicky hyperlink" href={link.url} target="_blank" rel="noopener noreferrer">{link.title}</a>
+                        ))
+                    }
+                </div>
+            </>
+        );
+    };
 
-    const shownType = resumed ? job.type : (jobPackage != undefined ? job.type : runType);
+    /**
+     * @param {{version: string, os: string}} pack
+     */
+    function packageCard(pack) {
+        const name = `${pack.version}_${pack.os}`;
 
-    const showJobTable = shownPackage != undefined || resumed;
+        const installed = serverDB.assets[pack.version][pack.os] != undefined;
+
+        const type = installed ? "uninstallAsset" : "installAsset";
+
+        const label = installed ? "Uninstall" : "Install";
+
+        const busy = job.running || activeJob != undefined;
+
+        return (
+            <div key={name} className="card">
+                <div className="card-name assets-name">
+                    {pack.version == "GL" ? <span title="Global">🌎</span> : <span title="Japanese" className="jpFlag miniFlag" />}
+                    <span title={pack.os} className={`clients-os ${pack.os == "iOS" ? "ios" : "android"}`} />
+                    {`${pack.version} ${pack.os}`}
+                </div>
+                <div className="patches-links-toggle">
+                    <span className="clicky hyperlink" onClick={() => toggleLinks(name)}>
+                        {openLinks == name ? "Hide download links" : "Download links"}
+                    </span>
+                </div>
+                {openLinks != name ? "" : <div className="patches-links">{linksBlock(name)}</div>}
+                <div>{installed ? <span className="color-green">✓ Installed</span> : <span className="sub-header">Not installed</span>}</div>
+                <div className="patches-card-actions">
+                    {activeJob != undefined && activeJob.name == name ?
+                        jobBlock(activeJob)
+                        :
+                        <>
+                            <div
+                                title={busy ? `${jobLabel(activeJob != undefined ? activeJob.type : job.type)} is running on the server.` : `${label} asset package`}
+                                className={`general-btn${busy ? "-inactive" : ""} patches-btn`}
+                                onClick={() => startJob(pack, type)}
+                            >
+                                {busy ? `${label} 🚫` : label}
+                            </div>
+                            {lastJob == undefined || lastJob.name != name ? "" :
+                                <div className={`patches-job-result ${lastJob.success ? "color-green" : "color-red"}`}>{lastJob.status}</div>
+                            }
+                        </>
+                    }
+                </div>
+            </div>
+        );
+    };
 
     return (
         <div className='main-holder'>
-            <h3>
-                Assets
-                <div className='sub-header'>
-                    Asset Management.
-                </div>
-            </h3>
-            <div>General Info:</div>
-            <hr/>
-            <div style={{fontSize: "0.8rem"}}>
-                <ul style={{paddingInlineStart:"1.5rem", marginBlockEnd: "0rem"}}>
-                    <li><span className="color-green">A single asset package requires around 20gigs of free space.</span></li>
-                    <li><span style={{color: "#ff5656"}}>The game region / device asset package is required to play.</span></li>
-                    <li>Asset packages can be installed or uninstalled at anytime.</li>
-                    <li>Each asset package comes zipped in 500mb chunks.
-                        <ul style={{paddingInlineStart:"1rem"}}>
-                            <li>Totaling around 7gigs fo space.</li>
-                        </ul>
-                    </li>
-                    <li>There are two options for downloading the packages:
-                        <ul style={{paddingInlineStart:"1rem"}}>
-                            <li><u>Recommended:</u> Use this page and the server will download them automatically.</li>
-                            <li><u>Alternative:</u> Download the parts manually to the <span className="color-yellow">/assets</span> folder from the locations <span onClick={getPackageInfo} className="clicky hyperlink">here</span>.</li>
-                        </ul>
-                    </li>
-                    <li>Once downloaded in the <span className="color-yellow">/assets</span> folder, the server will merge the files together to unzip and install them.
-                        <ul style={{paddingInlineStart:"1rem"}}>
-                            <li>Requiring an additional 9gigs.</li>
-                        </ul>
-                    </li>
-                    <li>There is an option to keep the final merged zip file or <span className="color-yellow">delete after</span> install (if you wish to back it up).
-                        <ul style={{paddingInlineStart:"1rem"}}>
-                            <li>This frees up around 7gigs of space.</li>
-                        </ul>
-                    </li>
-                </ul>
-                {!packageOffline || packageInfo != undefined ? "" :
-                    <div style={{fontSize: ".8rem", marginTop: "5px"}} className="color-yellow">
-                        ⚠️ The download links could not be reached. They need an internet connection, as installing an asset package does; anything already installed works without one.
-                    </div>
-                }
-                {packageInfo == undefined ? "" :
-                    <>
-                        <br/>
-                        <div style={{display: "inline-block", margin: "0px 10px 5px", padding: "10px", border: "2px solid #efefef"}}>
-                            {packageInfo.map((self, index)=>{
-                                if(self.link){
-                                    return <div key={index}><a className="clicky hyperlink" href={self.text} target="_blank" rel="noopener noreferrer">{self.text}</a></div>
-                                }
-                                if(self.string){
-                                    return <div key={index}>{self.text}</div>
-                                }
-
-                                return null;
-                            })}
-                        </div>
-                    </>
-                }
-            </div>
-            <div style={{marginTop: "10px"}}>Packages:</div>
-            <hr/>
-            {!otherJobRunning ? "" :
+            <PageHeader title="Assets" sub="Asset package management." />
+            <GeneralInfo>
+                <li><span style={{color: "#ff5656"}}>The asset package for your game region and device is required to play.</span></li>
+                <li><span className="color-green">Each package needs around 20 GB of free space once installed.</span></li>
+                <li>The server downloads a package by itself: about 7 GB, in 500 MB parts. You can also download the parts yourself, from the package&apos;s Download links.</li>
+                <li>The parts are joined into one zip and unpacked, which needs another 9 GB while it installs.</li>
+                <li>There is an option to keep that zip file or <span className="color-yellow">delete after</span> install (if you wish to back it up). Deleting it frees around 7 GB.</li>
+                <li>Packages can be installed or uninstalled at any time.</li>
+            </GeneralInfo>
+            {!job.running || isAssetJob(job.type) ? "" :
                 <div style={{fontSize: ".8rem"}} className="color-yellow">
                     {`⚠️ ${jobLabel(job.type)} is running on the server. Wait for it to finish before starting an asset job.`}
                 </div>
             }
             {serverDB == undefined ? "" :
-                <table className="assets-table">
-                    <thead>
-                        <tr className="assets-table-header">
-                            <th className="assets-th assets-border-bottom assets-border-right">Region</th>
-                            <th className="assets-th assets-border-bottom assets-border-left assets-border-right">System</th>
-                            <th className="assets-th assets-border-bottom assets-border-left assets-border-right">&nbsp;Install&nbsp;</th>
-                            <th className="assets-th assets-border-bottom assets-border-left">Uninstall</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <th className="assets-subborder-bottom assets-th assets-subborder-right"><span title="Global" className="glFlag" /></th>
-                            <th className="assets-subborder-bottom assets-th assets-subborder-right assets-subborder-left"><div title={`GL Android`} style={{margin: "auto"}} className={`android ${serverDB.assets.GL.Android != undefined ? "make-green" : "make-red"}`}/></th>
-                            <th title="Install asset package" style={{fontSize: "1.5rem"}} className="assets-subborder-bottom assets-th assets-subborder-right assets-subborder-left"><span data-value="GL_Android" className="clicky" onClick={(e)=> prepInstall(e)}>{serverDB.assets.GL.Android == undefined ? "📥" : ""}</span></th>
-                            <th title="Uninstall asset package" style={{fontSize: "1.5rem"}} className="assets-subborder-bottom assets-th assets-subborder-left"><span data-value="GL_Android" className="clicky" onClick={(e)=> prepUninstall(e)}>{serverDB.assets.GL.Android != undefined ? "🗑️" : ""}</span></th>
-                        </tr>
-                    </tbody>
-                    <tbody>
-                        <tr>
-                            <th className="assets-subborder-bottom assets-th assets-subborder-right"><span title="Global" className="glFlag" /></th>
-                            <th className="assets-subborder-bottom assets-th assets-subborder-right assets-subborder-left"><div title={`GL iOS`} style={{margin: "auto"}} className={`ios ${serverDB.assets.GL.iOS != undefined ? "make-green"  :"make-red"}`}/></th>
-                            <th title="Install asset package" style={{fontSize: "1.5rem"}} className="assets-subborder-bottom assets-th assets-subborder-right assets-subborder-left"><span data-value="GL_iOS" className="clicky" onClick={(e)=> prepInstall(e)}>{serverDB.assets.GL.iOS == undefined ? "📥" : ""}</span></th>
-                            <th title="Uninstall asset package" style={{fontSize: "1.5rem"}} className="assets-subborder-bottom assets-th assets-subborder-left"><span data-value="GL_iOS" className="clicky" onClick={(e)=> prepUninstall(e)}>{serverDB.assets.GL.iOS != undefined ? "🗑️" : ""}</span></th>
-                        </tr>
-                    </tbody>
-                    <tbody>
-                        <tr>
-                            <th className="assets-subborder-bottom assets-th assets-subborder-right"><span title="Japanese" className="jpFlag" /></th>
-                            <th className="assets-subborder-bottom assets-th assets-subborder-left assets-subborder-right"><div title={`JP Android`} style={{margin: "auto"}} className={`android ${serverDB.assets.JP.Android != undefined ? "make-green"  :"make-red"}`}/></th>
-                            <th title="Install asset package" style={{fontSize: "1.5rem"}} className="assets-subborder-bottom assets-th assets-subborder-left assets-subborder-right"><span data-value="JP_Android" className="clicky" onClick={(e)=> prepInstall(e)}>{serverDB.assets.JP.Android == undefined ? "📥" : ""}</span></th>
-                            <th title="Uninstall asset package" style={{fontSize: "1.5rem"}} className="assets-subborder-bottom assets-th assets-subborder-left"><span data-value="JP_Android" className="clicky" onClick={(e)=> prepUninstall(e)}>{serverDB.assets.JP.Android != undefined ? "🗑️" : ""}</span></th>
-                        </tr>
-                    </tbody>
-                    <tbody>
-                        <tr>
-                            <th className="assets-th assets-subborder-right"><span title="Japanese" className="jpFlag" /></th>
-                            <th className="assets-th assets-subborder-right assets-subborder-left"><div title={`JP iOS`} style={{margin: "auto"}} className={`ios ${serverDB.assets.JP.iOS != undefined ? "make-green"  :"make-red"}`}/></th>
-                            <th title="Install asset package" style={{fontSize: "1.5rem"}} className="assets-th assets-subborder-right assets-subborder-left"><span data-value="JP_iOS" className="clicky" onClick={(e)=> prepInstall(e)}>{serverDB.assets.JP.iOS == undefined ? "📥" : ""}</span></th>
-                            <th title="Uninstall asset package" style={{fontSize: "1.5rem"}} className="assets-th assets-subborder-left"><span data-value="JP_iOS" className="clicky" onClick={(e)=> prepUninstall(e)}>{serverDB.assets.JP.iOS != undefined ? "🗑️" : ""}</span></th>
-                        </tr>
-                    </tbody>
-                </table>
-            }
-            {!showJobTable ? "" :
-                <table className="assets-table">
-                    <thead>
-                        <tr className="assets-table-subheader assets-border-bottom">
-                            <th>{resumed ? (job.running ? "Running:" : "Finished:") : "Package:"}</th>
-                            {shownPackage == undefined ?
-                                <th colSpan={3} title="A job this tab did not start, followed from the server">{jobLabel(shownType)}</th>
-                                :
-                                <>
-                                    <th>{shownPackage.split("_")[0] == "GL" ? <span title="Global" className="glFlag" /> : <span title="Japanese" className="jpFlag" />}</th>
-                                    <th><div className={shownPackage.split("_")[1] == "Android" ? "android make-green" : "ios make-green"} style={{margin: "auto"}}/></th>
-                                    {shownType != "installAsset" ? "" :
-                                        <th style={{display: "flex"}} title="Deletes downloaded zip file after install">
-                                            <div style={{fontSize: ".8rem"}}>Delete zip<br/>after?</div>
-                                            <input
-                                                type="checkbox"
-                                                name="deleteAfter"
-                                                title="Deletes downloaded zip file after install"
-                                                checked={deleteAfter}
-                                                disabled={job.running}
-                                                onChange={() => setDeleteAfter((prevValue)=>!prevValue)}
-                                            />
-                                        </th>
-                                    }
-                                    <th><div onClick={startProcess} className={`general-btn${(finishedRunning != true || job.running) ? "-inactive" : ""}`}>{shownType == "installAsset" ? "Install" : "Uninstall"}</div></th>
-                                </>
-                            }
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <th style={{textAlign: "left", paddingLeft: "5px", paddingRight: "5px", overflowY: "auto", display:"block"}} className="assets-subborder-bottom" colSpan={5}>{task}</th>
-                        </tr>
-                    </tbody>
-                    <tbody>
-                        <tr>
-                            <th className="assets-subborder-bottom" colSpan={5} style={{overflowY: "auto", minHeight: "1rem", display:"block"}}>
-                                <progress style={{width: "95%"}} value={progress} max={100}>{`${progress}%`}</progress>
-                            </th>
-                        </tr>
-                    </tbody>
-                    <tbody>
-                        <tr style={{overflowWrap: "break-word", hyphens: "manual"}}>
-                            <th className="color-yellow" colSpan={5} style={{fontSize: ".8rem", paddingLeft: "5px", paddingRight: "5px", overflowY: "auto", textAlign: "left", minHeight: "2rem", display:"block"}}>{status}</th>
-                        </tr>
-                    </tbody>
-                </table>
+                <>
+                    <div className="patches-options" title="Deletes the downloaded zip file after install">
+                        <input
+                            type="checkbox"
+                            name="deleteAfter"
+                            id="deleteAfter"
+                            checked={deleteAfter}
+                            disabled={job.running}
+                            onChange={() => setDeleteAfter((prevValue)=>!prevValue)}
+                        />
+                        <label htmlFor="deleteAfter">
+                            &nbsp;Delete the downloaded zip file after install?
+                        </label>
+                    </div>
+                    <div className="assets-list">
+                        {PACKAGES.map(packageCard)}
+                    </div>
+                </>
             }
         </div>
     )

@@ -1,8 +1,10 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation } from 'react-router-dom';
 import { request } from "./services/socket.js";
 import { headingSlug } from "./services/headingSlug.js";
 import Markdown from "./components/Markdown.jsx";
+import { PageHeader } from "./components/Page.jsx";
+import './css/Cards.css';
 import './css/Guide.css';
 
 /**
@@ -12,8 +14,70 @@ import './css/Guide.css';
 const GUIDE_READ_KEY = "guide_read";
 
 /**
- * The Guide page: the server's own `USER_GUIDE.md` (`getSetupGuide`), the file every package ships, shown as a
- * page with its sections listed first. It is read off the server's disk, so it is the guide of the build that is
+ * A markdown text cut at its headings of one level. A line of a code block is never one.
+ *
+ * @param {string} text
+ * @param {string} mark the heading's markdown, "## " or "### "
+ * @returns {{intro: string, parts: {id: string, title: string, text: string}[]}} what stands before the first
+ * heading, then each heading with the text under it
+ */
+function cut(text, mark) {
+    /** @type {string[]} */
+    const intro = [];
+
+    /** @type {{id: string, title: string, lines: string[]}[]} */
+    const parts = [];
+
+    let fenced = false;
+
+    for (const line of text.split("\n")) {
+        if (line.trim().startsWith("```")) {
+            fenced = !fenced;
+        }
+
+        if (!fenced && line.startsWith(mark)) {
+            const title = line.substring(mark.length).replace(/[`*]/g, "").trim();
+
+            parts.push({ id: headingSlug(title), title: title, lines: [] });
+        } else {
+            (parts.length == 0 ? intro : parts[parts.length - 1].lines).push(line);
+        }
+    }
+
+    return {
+        intro: intro.join("\n").trim(),
+        parts: parts.map((part) => ({ id: part.id, title: part.title, text: part.lines.join("\n").trim() }))
+    };
+};
+
+/**
+ * What is inside a section. One that is nothing but a list of `### ` entries (Troubleshooting, Updating) shows them
+ * folded, so the one wanted is found by its name; any other is its text as it is.
+ *
+ * @param {{text: string}} props
+ */
+function SectionBody({ text }) {
+    const entries = useMemo(() => cut(text, "### "), [text]);
+
+    if (entries.intro != "" || entries.parts.length == 0) {
+        return <Markdown text={text} className="guide-text" anchors={true} />;
+    }
+
+    return (
+        <div className="guide-entries">
+            {entries.parts.map((entry) => (
+                <details key={entry.id} id={entry.id} className="guide-entry">
+                    <summary>{entry.title}</summary>
+                    <Markdown text={entry.text} className="guide-text" anchors={true} />
+                </details>
+            ))}
+        </div>
+    );
+};
+
+/**
+ * The Guide page: the server's own `USER_GUIDE.md` (`getSetupGuide`), the file every package ships, shown as its
+ * sections, each folded under its name. It is read off the server's disk, so it is the guide of the build that is
  * running and it is there with no internet.
  *
  * @param {{connected: boolean}} param0
@@ -49,7 +113,14 @@ export default function Guide({ connected }) {
     }, [connected]);
 
     /**
-     * Brings a section to the top of the page.
+     * The guide on the page.
+     *
+     * @type {import('react').MutableRefObject<HTMLDivElement?>}
+     */
+    const holder = useRef(null);
+
+    /**
+     * Brings a section to the top of the page, opening what it is folded in.
      *
      * @param {string} id
      */
@@ -57,32 +128,31 @@ export default function Guide({ connected }) {
         const target = id ? document.getElementById(decodeURIComponent(id)) : null;
 
         if (target) {
+            for (let fold = target.closest("details"); fold; fold = fold.parentElement && fold.parentElement.closest("details")) {
+                fold.open = true;
+            }
+
             target.scrollIntoView({ block: "start" });
         }
     };
 
     /**
-     * The guide's sections, its `## ` headings, for the contents list. A line of a code block is never one.
+     * Opens or folds every section.
      *
-     * @type {{id: string, text: string}[]}
+     * @param {boolean} open
      */
-    const sections = useMemo(() => {
-        const found = [];
-
-        let fenced = false;
-
-        for (const line of (guide || "").split("\n")) {
-            if (line.trim().startsWith("```")) {
-                fenced = !fenced;
-            } else if (!fenced && line.startsWith("## ")) {
-                const text = line.substring(3).replace(/[`*]/g, "").trim();
-
-                found.push({ id: headingSlug(text), text: text });
-            }
+    const foldAll = (open) => {
+        if (holder.current) {
+            holder.current.querySelectorAll("details").forEach((fold) => {
+                fold.open = open;
+            });
         }
+    };
 
-        return found;
-    }, [guide]);
+    /**
+     * The guide's sections, its `## ` headings; the page names the guide itself, so its title line is left out.
+     */
+    const sections = useMemo(() => cut((guide || "").replace(/^# .*\n/, ""), "## "), [guide]);
 
     // the guide is on the page: Home's list has its first step done
     useEffect(() => {
@@ -122,27 +192,24 @@ export default function Guide({ connected }) {
 
     return (
         <div className='main-holder'>
-            <h3>
-                Guide
-                <div className='sub-header'>
-                    Setting up and running the server, from the guide that came with this build.
-                </div>
-            </h3>
+            <PageHeader title="Guide" sub="Setting up and running the server, from the guide that came with this build." />
             {guide == undefined ? "" : guide == "" ?
                 <div style={{fontSize: ".8rem"}} className="color-yellow">
                     ⚠️ The guide file (USER_GUIDE.md) is not in the server&apos;s folder.
                 </div>
                 :
-                <div className="guide" onClick={follow}>
-                    {sections.length == 0 ? "" :
-                        <div className="card guide-contents">
-                            <div className="card-name">Contents</div>
-                            {sections.map((section) => (
-                                <a key={section.id} className="hyperlink clicky" href={`#${section.id}`}>{section.text}</a>
-                            ))}
-                        </div>
-                    }
-                    <Markdown text={guide} className="guide-text" anchors={true} />
+                <div className="guide" onClick={follow} ref={holder}>
+                    {sections.intro == "" ? "" : <Markdown text={sections.intro} className="guide-text" />}
+                    <div className="guide-tools">
+                        <span className="hyperlink clicky" onClick={() => foldAll(true)}>Open all</span>
+                        <span className="hyperlink clicky" onClick={() => foldAll(false)}>Close all</span>
+                    </div>
+                    {sections.parts.map((section) => (
+                        <details key={section.id} id={section.id} className="card guide-section">
+                            <summary>{section.title}</summary>
+                            <SectionBody text={section.text} />
+                        </details>
+                    ))}
                 </div>
             }
         </div>
